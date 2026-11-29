@@ -291,3 +291,4 @@
 "Über die ganze Anwesenheit des Tages" = "Across the whole presence of the day";
 "Vorschläge kommen aus der Anwesenheitserkennung." = "Suggestions come from presence detection.";
 "Zeigst du auf die Leiste über den Einträgen, erscheint die Uhrzeit in dieser Auflösung. Ein Klick am Beginn eines Eintrags springt in seine Zeile, dazwischen legt er einen Eintrag zu dieser Zeit an. Mit Anwesenheitserkennung reicht die Leiste auf Wunsch von der ersten bis zur letzten Anwesenheit." = "Point at the bar above the entries to see the time at this resolution. A click at the start of an entry jumps to its row; in between, it adds an entry at that time. With presence detection, the bar can reach from your first to your last presence.";
+"%1$@–%2$@ · neuer Eintrag" = "%1$@–%2$@ · new entry";

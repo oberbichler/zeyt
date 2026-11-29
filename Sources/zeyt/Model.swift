@@ -570,6 +570,44 @@ struct Timeline: Equatable {
         let at = snapped(at: f)
         return Self.entry(at: at, in: entries).map { .entry($0) } ?? .new(at)
     }
+
+    /// A drag on the bar: an activity from `start` to `end`.
+    struct Span: Equatable {
+        /// The drag started on this entry: it gets the end. nil: a new entry at `start`.
+        let existing: Entry?
+        let start: Date
+        let end: Date
+        /// The entry to add at `end`: what ran there before (so the activity resumes) or "pause";
+        /// nil when an entry starts at `end` already.
+        let next: String?
+    }
+
+    /// The span of a drag from `from` (the target where it started) to position `fraction`. The end snaps like a
+    /// click and stops at the next entry, so nothing in between is covered; nil if it isn't after the start or
+    /// starts on a stop.
+    func span(from: Target, to fraction: Double, tolerance: Double, blocks: [Block]) -> Span? {
+        let entries = blocks.map(\.entry)
+        let existing: Entry?
+        let start: Date
+        switch from {
+        case .entry(let e): (existing, start) = (e, e.date)
+        case .new(let d): (existing, start) = (nil, d)
+        }
+        // A break or the end of the day has no end of its own.
+        if existing?.isStop == true { return nil }
+        var end: Date
+        switch target(at: fraction, tolerance: tolerance, in: entries) {
+        case .entry(let e): end = e.date
+        case .new(let d): end = d
+        }
+        if let next = entries.first(where: { $0.date > start && $0.id != existing?.id }), next.date < end { end = next.date }
+        guard end.timeIntervalSince(start) >= 60 else { return nil }
+        guard Self.entry(at: end, in: entries) == nil else { return Span(existing: existing, start: start, end: end, next: nil) }
+        // The block that ran at `end` before; the dragged entry itself doesn't resume.
+        let before = blocks.last { $0.entry.date <= end }
+        let resume = before.flatMap { $0.kind == .task && $0.entry.id != existing?.id ? $0.entry.text : nil }
+        return Span(existing: existing, start: start, end: end, next: resume ?? "pause")
+    }
 }
 
 enum Fmt {

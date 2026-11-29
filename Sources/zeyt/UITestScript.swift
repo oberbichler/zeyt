@@ -18,6 +18,7 @@ import AppKit
 ///     click x y [button]      mouse click at x/y in points from the popover's top left ("button": through the
 ///                             window, for buttons; plain clicks select the content of fields)
 ///     move x y                mouse moved there (hover)
+///     down x y / drag x y / up x y   press, move with the button held (dragged), release
 ///     wait 300                milliseconds
 ///     snap name               one frame
 ///     frames 30 name          30 frames ~16 ms apart without an action (caret blink, animations)
@@ -120,6 +121,9 @@ final class UITestScript {
         case "notifications": notifications(arg == "on"); after(300)
         case "key": key(args); settle(line)
         case "type": typeChars(Array(arg), line)
+        case "down", "drag", "up":
+            mouse(cmd, x: CGFloat(Double(args[0]) ?? 0), y: CGFloat(Double(args[1]) ?? 0))
+            settle(line)
         case "click", "move":
             mouse(cmd, x: CGFloat(Double(args[0]) ?? 0), y: CGFloat(Double(args[1]) ?? 0), viaWindow: args.contains("button"))
             settle(line)
@@ -201,8 +205,10 @@ final class UITestScript {
                                windowNumber: window.windowNumber, context: nil, eventNumber: 0,
                                clickCount: 1, pressure: t == .leftMouseUp ? 0 : 1)
         }
-        if kind == "move" {
-            if let e = event(.mouseMoved) { window.sendEvent(e) }
+        let single: [String: NSEvent.EventType] = ["move": .mouseMoved, "down": .leftMouseDown,
+                                                   "drag": .leftMouseDragged, "up": .leftMouseUp]
+        if let t = single[kind] {
+            if let e = event(t) { window.sendEvent(e) }
             return
         }
         // Straight to the view under the point: in an inactive window the first click would only
