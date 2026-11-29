@@ -292,3 +292,11 @@
 "Vorschläge kommen aus der Anwesenheitserkennung." = "Suggestions come from presence detection.";
 "Zeigst du auf die Leiste über den Einträgen, erscheint die Uhrzeit in dieser Auflösung. Ein Klick am Beginn eines Eintrags springt in seine Zeile, dazwischen legt er einen Eintrag zu dieser Zeit an. Mit Anwesenheitserkennung reicht die Leiste auf Wunsch von der ersten bis zur letzten Anwesenheit." = "Point at the bar above the entries to see the time at this resolution. A click at the start of an entry jumps to its row; in between, it adds an entry at that time. With presence detection, the bar can reach from your first to your last presence.";
 "%1$@–%2$@ · neuer Eintrag" = "%1$@–%2$@ · new entry";
+"Label oder Account wählen: Tage hervorheben und Verlauf zeigen" = "Choose a label or account: highlight its days and show its history";
+"Wieder den Monat zeigen (Esc)" = "Show the month again (Esc)";
+"Zahlen dieser Woche zeigen" = "Show this week’s figures";
+"Weniger anzeigen" = "Show less";
+"Alle %@ anzeigen" = "Show all %@";
+"Verlauf" = "History";
+"Noch keine Zeit darauf" = "No time on it yet";
+"Monat im Kalender zeigen" = "Show month in the calendar";

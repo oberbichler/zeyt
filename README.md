@@ -30,8 +30,10 @@ zeyt sends a notification asking what you are working on.
   ran there before continues afterwards. With presence detection, it covers your whole presence of the day. Absences such as vacation or sick days are left out of the hours, if you like.
 - **Calendar**: a month in calendar weeks with hours per day and week. Alongside, the month's
   figures: workdays, average day, start and end, breaks, hours per label and account, absences.
-  Point at a label or account to highlight the days you worked on it, with the time per day;
-  click to keep it. Click a day to open it.
+  Click a calendar week for that week's figures instead. Point at a label or account to highlight the
+  days you worked on it, with the time per day; click to keep it and see its history: all its time, first
+  and last day, and hours per month (click a month to go there). The tag button picks any label or
+  account, also one without time this month. Click a day to open it.
 - **Labels**: assign account and project to each label, mark labels as vacation, sick or other
   absence (icon in the overview, no reminders), choose which labels count toward the hours, rename
   labels across all entries.
