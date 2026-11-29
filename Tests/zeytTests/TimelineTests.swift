@@ -65,4 +65,41 @@ import Testing
         // Snapped onto a start outside the tolerance: still that entry, no second one at the same minute.
         #expect(tl.target(at: tl.fraction(d("2026-11-09 10:14")), tolerance: 0.001, in: entries) == .entry(entries[1]))
     }
+
+    @Test func dragInsideATaskResumesItAfterwards() throws {
+        let b = blocks([("08:00", "#a Code"), ("12:00", "pause"), ("12:30", "#b"), ("17:00", "feierabend")])
+        let tl = try #require(Timeline.make(b))   // 9 h
+        let at = { tl.fraction(d("2026-11-09 " + $0)) }
+        // A meeting in the middle of #a: #a goes on afterwards.
+        let span = try #require(tl.span(from: .new(d("2026-11-09 10:00")), to: at("10:31"), tolerance: 0.001, blocks: b))
+        #expect(span == .init(existing: nil, start: d("2026-11-09 10:00"), end: d("2026-11-09 10:30"), next: "#a Code"))
+        // In a break: the break goes on.
+        #expect(tl.span(from: .new(d("2026-11-09 12:10")), to: at("12:20"), tolerance: 0.001, blocks: b)?.next == "pause")
+        // Up to the next entry and beyond: ends there, nothing to add.
+        let long = try #require(tl.span(from: .new(d("2026-11-09 11:00")), to: at("13:00"), tolerance: 0.001, blocks: b))
+        #expect(long.end == d("2026-11-09 12:00") && long.next == nil)
+        // Backwards or too short: nothing.
+        #expect(tl.span(from: .new(d("2026-11-09 10:00")), to: at("09:00"), tolerance: 0.001, blocks: b) == nil)
+        #expect(tl.span(from: .new(d("2026-11-09 10:00")), to: at("10:01"), tolerance: 0.001, blocks: b) == nil)
+    }
+
+    @Test func dragFromAnEntryGivesItAnEnd() throws {
+        let b = blocks([("08:00", "#a"), ("12:00", "#b"), ("17:00", "feierabend")])
+        let tl = try #require(Timeline.make(b))
+        let a = b[0].entry
+        let span = try #require(tl.span(from: .entry(a), to: tl.fraction(d("2026-11-09 11:00")), tolerance: 0.001, blocks: b))
+        // #a itself does not resume: a break until #b.
+        #expect(span == .init(existing: a, start: d("2026-11-09 08:00"), end: d("2026-11-09 11:00"), next: "pause"))
+        // Not from a break or the end of the day.
+        #expect(tl.span(from: .entry(b[2].entry), to: 1, tolerance: 0.001, blocks: b) == nil)
+    }
+
+    @Test func dragAfterTheEndOfDayEndsWithAStop() throws {
+        let b = blocks([("08:00", "#a"), ("12:00", "feierabend")])
+        let presence = [DateInterval(start: d("2026-11-09 08:00"), end: d("2026-11-09 14:00"))]
+        let tl = try #require(Timeline.make(b, presence: presence))
+        let span = try #require(tl.span(from: .new(d("2026-11-09 13:00")), to: tl.fraction(d("2026-11-09 13:30")),
+                                        tolerance: 0.001, blocks: b))
+        #expect(span.next == "pause")   // the last stop of the day: Feierabend
+    }
 }

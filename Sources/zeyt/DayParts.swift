@@ -240,7 +240,8 @@ struct RowAction: View {
 
 /// The day as one bar of its tasks and breaks on a linear time axis, with start and end below.
 /// Hovering shows what a click does: near the start of an entry it goes to that row, in between it
-/// creates an entry at that time (to the timeline's step, 10 minutes by default).
+/// creates an entry at that time (to the timeline's step, 10 minutes by default). Dragging creates an entry
+/// with an end (or gives the entry where the drag starts an end), see `Timeline.span`.
 struct DayBar: View {
     let timeline: Timeline
     let blocks: [Block]
@@ -252,8 +253,11 @@ struct DayBar: View {
     /// Colour of a label.
     let color: (String) -> Color
     var onClick: (Timeline.Target) -> Void = { _ in }
+    var onDrag: (Timeline.Span) -> Void = { _ in }
 
     @State private var hover: Double?
+    /// Where a drag started and where the mouse is now (0…1).
+    @State private var drag: (from: Timeline.Target, to: Double)?
     @State private var labelWidth: CGFloat = 0
 
     private static let barHeight: CGFloat = 6
@@ -265,6 +269,10 @@ struct DayBar: View {
 
     private func target(_ f: Double) -> Timeline.Target {
         timeline.target(at: f, tolerance: Double(Self.snapDistance / max(1, width)), in: entries)
+    }
+
+    private var span: Timeline.Span? {
+        drag.flatMap { timeline.span(from: $0.from, to: $0.to, tolerance: Double(Self.snapDistance / max(1, width)), blocks: blocks) }
     }
 
     private func targetDate(_ t: Timeline.Target) -> Date {
@@ -297,11 +305,18 @@ struct DayBar: View {
                     }
                     .frame(width: w, height: Self.barHeight)
                     .clipShape(Capsule())
+                    if let span {
+                        let x0 = tl.fraction(span.start) * w, x1 = tl.fraction(span.end) * w
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(Color.primary.opacity(0.55))
+                            .frame(width: max(2, x1 - x0), height: Self.barHeight + 4)
+                            .offset(x: x0, y: -2)
+                    }
                     if !presence.isEmpty {
                         PresenceLine(spans: presence, from: tl.start, to: tl.end)
                             .offset(y: Self.barHeight + 4)
                     }
-                    if let hover {
+                    if let hover, drag == nil {
                         Capsule().fill(Color.primary)
                             .frame(width: 2, height: Self.barHeight + 4)
                             .offset(x: min(max(0, tl.fraction(targetDate(target(hover))) * w - 1), w - 2), y: -2)
@@ -322,18 +337,30 @@ struct DayBar: View {
                     width = w
                     onClick(target(min(1, max(0, p.x / w))))
                 }
+                .gesture(DragGesture(minimumDistance: 3)
+                    .onChanged { g in
+                        guard w > 0 else { return }
+                        width = w
+                        let to = Double(min(1, max(0, g.location.x / w)))
+                        if drag == nil { drag = (target(min(1, max(0, g.startLocation.x / w))), to) } else { drag?.to = to }
+                    }
+                    .onEnded { _ in
+                        if let span { onDrag(span) }
+                        drag = nil
+                        hover = nil
+                    })
             }
             .frame(height: height + 2 * Self.slop)
             .padding(.vertical, -Self.slop)
             .padding(.bottom, 4)
             GeometryReader { geo in
-                if let hover {
-                    let x = tl.fraction(targetDate(target(hover))) * geo.size.width
-                    Text(hoverText(hover))
-                        .fixedSize()
-                        .background(GeometryReader { g in Color.clear.preference(key: WidthKey.self, value: g.size.width) })
-                        .offset(x: min(max(0, x - labelWidth / 2), max(0, geo.size.width - labelWidth)))
-                        .foregroundStyle(.primary)
+                if drag != nil {
+                    if let span {
+                        let x = tl.fraction(span.end) * geo.size.width
+                        label(spanText(span), x: x, width: geo.size.width)
+                    }
+                } else if let hover {
+                    label(hoverText(hover), x: tl.fraction(targetDate(target(hover))) * geo.size.width, width: geo.size.width)
                 } else {
                     HStack {
                         Text(Fmt.time.string(from: tl.start))
@@ -362,6 +389,21 @@ struct DayBar: View {
     }
 
     private var tl: Timeline { timeline }
+
+    /// The label under the bar, centred on `x` and kept inside.
+    private func label(_ text: String, x: CGFloat, width: CGFloat) -> some View {
+        Text(text)
+            .fixedSize()
+            .background(GeometryReader { g in Color.clear.preference(key: WidthKey.self, value: g.size.width) })
+            .offset(x: min(max(0, x - labelWidth / 2), max(0, width - labelWidth)))
+            .foregroundStyle(.primary)
+    }
+
+    private func spanText(_ s: Timeline.Span) -> String {
+        let from = Fmt.time.string(from: s.start), to = Fmt.time.string(from: s.end)
+        guard let e = s.existing else { return L("%1$@–%2$@ · neuer Eintrag", from, to) }
+        return "\(from)–\(to) · " + (e.label.isEmpty ? L("unverplant") : "#" + e.label)
+    }
 
     private func hoverText(_ f: Double) -> String {
         switch target(f) {

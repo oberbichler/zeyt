@@ -247,7 +247,8 @@ struct DayView: View {
             DayBar(timeline: tl, blocks: ctx.blocks, entries: ctx.entries, presence: presence,
                    presentNow: isToday && state.presenceEnabled && tracker.current(now: ctx.now) != nil,
                    color: { color($0, ctx) },
-                   onClick: { barClick($0) })
+                   onClick: { barClick($0) },
+                   onDrag: { barDrag($0) })
         }
     }
 
@@ -262,6 +263,23 @@ struct DayView: View {
                   let added = store.add(date: at, text: "", dedupe: false) else { return }
             focus(.rowLabel(added.id))
         }
+    }
+
+    /// Drag on the day bar: a new, empty entry from its start (or the entry it started on) up to its end;
+    /// after it, what ran there before goes on (or a break).
+    private func barDrag(_ span: Timeline.Span) {
+        ac = nil
+        let cal = Calendar.current
+        guard cal.isDate(span.start, inSameDayAs: day), cal.isDate(span.end, inSameDayAs: day) else { return }
+        let entry: Entry
+        if let e = span.existing {
+            entry = e
+        } else {
+            guard let added = store.add(date: span.start, text: "", dedupe: false) else { return }
+            entry = added
+        }
+        if let next = span.next { store.add(date: span.end, text: next, dedupe: false) }
+        focus(.rowLabel(entry.id), quiet: span.existing != nil)
     }
 
     // MARK: List

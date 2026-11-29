@@ -46,7 +46,7 @@ täglich und lässt Änderungen und Fixes über Claude machen.
   danach mit `./build.sh install` die echte App wieder starten.
 - **UI-Tests per Skript** (Layout, Fokus, Ruckeln): `./build.sh uitest` baut `build/zeyt-uitest.app` mit
   `Sources/zeyt/UITestScript.swift` (nur mit `-DZEYT_UITEST` kompiliert, Befehle im Dateikopf: `key`, `type`,
-  `click` (`click x y button` für Knöpfe), `snap`, `burst`, `frames`, `dump`, `reopen`, `appearance`, `settings`, `labels`, `calendar`, `notifications` …).
+  `click` (`click x y button` für Knöpfe), `down`/`drag`/`up` (Ziehen; auch Klicks auf SwiftUI-Gesten wie die Zeitleiste, die `click` nicht auslöst), `snap`, `burst`, `frames`, `dump`, `reopen`, `appearance`, `settings`, `labels`, `calendar`, `notifications` …).
   Die Testinstanz hat die Bundle-ID `xyz.oberbichler.zeyt.uitest`, also eigene Einstellungen, und trägt sich
   nicht als Anmeldeobjekt ein. Start:
   `pkill -x zeyt; open -g -W --env ZEYT_DATA_DIR=<Kopie> --env ZEYT_UISCRIPT=<skript> --env ZEYT_UIOUT=<ordner> build/zeyt-uitest.app`,
