@@ -292,3 +292,11 @@
 "Vorschläge kommen aus der Anwesenheitserkennung." = "Las sugerencias vienen de la detección de presencia.";
 "Zeigst du auf die Leiste über den Einträgen, erscheint die Uhrzeit in dieser Auflösung. Ein Klick am Beginn eines Eintrags springt in seine Zeile, dazwischen legt er einen Eintrag zu dieser Zeit an. Mit Anwesenheitserkennung reicht die Leiste auf Wunsch von der ersten bis zur letzten Anwesenheit." = "Señala la barra sobre las entradas para ver la hora con esta resolución. Un clic al inicio de una entrada salta a su fila; entre medias, añade una entrada a esa hora. Con la detección de presencia, la barra puede ir desde tu primera hasta tu última presencia.";
 "%1$@–%2$@ · neuer Eintrag" = "%1$@–%2$@ · nueva entrada";
+"Label oder Account wählen: Tage hervorheben und Verlauf zeigen" = "Elegir una etiqueta o cuenta: resaltar sus días y mostrar su historial";
+"Wieder den Monat zeigen (Esc)" = "Volver a mostrar el mes (Esc)";
+"Zahlen dieser Woche zeigen" = "Mostrar las cifras de esta semana";
+"Weniger anzeigen" = "Mostrar menos";
+"Alle %@ anzeigen" = "Mostrar las %@";
+"Verlauf" = "Historial";
+"Noch keine Zeit darauf" = "Todavía sin tiempo";
+"Monat im Kalender zeigen" = "Mostrar el mes en el calendario";

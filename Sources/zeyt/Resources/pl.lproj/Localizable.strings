@@ -292,3 +292,11 @@
 "Vorschläge kommen aus der Anwesenheitserkennung." = "Sugestie pochodzą z wykrywania obecności.";
 "Zeigst du auf die Leiste über den Einträgen, erscheint die Uhrzeit in dieser Auflösung. Ein Klick am Beginn eines Eintrags springt in seine Zeile, dazwischen legt er einen Eintrag zu dieser Zeit an. Mit Anwesenheitserkennung reicht die Leiste auf Wunsch von der ersten bis zur letzten Anwesenheit." = "Wskaż pasek nad wpisami, aby zobaczyć godzinę z tą dokładnością. Kliknięcie na początku wpisu przechodzi do jego wiersza; pomiędzy dodaje wpis o tej godzinie. Z wykrywaniem obecności pasek może sięgać od pierwszej do ostatniej obecności.";
 "%1$@–%2$@ · neuer Eintrag" = "%1$@–%2$@ · nowy wpis";
+"Label oder Account wählen: Tage hervorheben und Verlauf zeigen" = "Wybierz etykietę lub konto: wyróżnij jego dni i pokaż historię";
+"Wieder den Monat zeigen (Esc)" = "Pokaż znowu miesiąc (Esc)";
+"Zahlen dieser Woche zeigen" = "Pokaż liczby tego tygodnia";
+"Weniger anzeigen" = "Pokaż mniej";
+"Alle %@ anzeigen" = "Pokaż wszystkie (%@)";
+"Verlauf" = "Historia";
+"Noch keine Zeit darauf" = "Jeszcze bez czasu";
+"Monat im Kalender zeigen" = "Pokaż miesiąc w kalendarzu";

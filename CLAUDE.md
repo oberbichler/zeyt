@@ -75,7 +75,7 @@ täglich und lässt Änderungen und Fixes über Claude machen.
 | `Fields.swift`, `ComboBox.swift` | Eingabefelder (Zeit, Label, Kommentar) |
 | `DayCopy.swift` | Tag kopieren/einfügen, Zwischenablage |
 | `LabelsView.swift` | Fenster „Labels“ (Account, Projekt) |
-| `CalendarView.swift` | Fenster „Kalender“: Monat in KW-Zeilen, rechts Zahlen zum Monat; Label/Account darin hebt dessen Tage hervor (`MonthGrid`, `DaySummary`, `PeriodStats` in `Model.swift`) |
+| `CalendarView.swift` | Fenster „Kalender“: Monat in KW-Zeilen, rechts Zahlen zum Monat (Klick auf eine KW: zur Woche); Label/Account darin hebt dessen Tage hervor, festgehalten mit Verlauf pro Monat; Label-Menü im Kopf (`MonthGrid`, `DaySummary`, `PeriodStats`, `LabelHistory` in `Model.swift`) |
 | `SettingsView.swift`, `ExportSettings.swift` | Einstellungen (Tabs Allgemein, Erinnerung, Anwesenheit, Vorschläge, Export, Agent) |
 | `ExportScript.swift`, `Export.swift` | Export per JavaScript (JavaScriptCore), Vorlagen Chronos und CSV |
 | `Notifier.swift` | Erinnerung und Vorschläge als macOS-Mitteilung mit Aktionen (Regel: `Reminder` in `Model.swift`) |

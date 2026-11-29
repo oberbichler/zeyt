@@ -144,4 +144,24 @@ import Testing
         #expect(MonthGrid.days(of: d("2026-02-10")).count == 28)
         #expect(MonthGrid.days(of: d("2026-10-10")).count == 31)
     }
+
+    @Test func labelHistoryPerMonth() {
+        let e = { (d: String, t: String) in Entry(date: CalendarTests.date(d), text: t) }
+        let entries = [
+            e("2026-10-05 09:00", "#alpha"), e("2026-10-05 11:00", "#beta"), e("2026-10-05 12:00", "feierabend"),
+            e("2026-10-20 09:00", "#alpha x"), e("2026-10-20 10:30", "pause"), e("2026-10-20 11:00", "#alpha y"),
+            e("2026-10-20 12:00", "feierabend"),
+            e("2026-11-17 08:00", "#beta"), e("2026-11-17 09:00", "#alpha"), e("2026-11-17 09:30", "feierabend"),
+        ]
+        let h = LabelHistory.make(entries: entries, labels: ["alpha"], now: CalendarTests.date("2026-12-01 12:00"))
+        #expect(h.total == 5 * 3600)   // 2 h + 1:30 + 1 h + 0:30
+        #expect(h.days == 3)
+        #expect(CalendarTests.day(h.first!) == "2026-10-05" && CalendarTests.day(h.last!) == "2026-11-17")
+        #expect(h.months.map { CalendarTests.day($0.month) } == ["2026-11-01", "2026-10-01"])
+        #expect(h.months.map(\.seconds) == [1800, 4.5 * 3600])
+        #expect(h.months.map(\.days) == [1, 2])
+        // Several labels (an account); none at all.
+        #expect(LabelHistory.make(entries: entries, labels: ["alpha", "beta"], now: CalendarTests.date("2026-12-01 12:00")).total == 7 * 3600)
+        #expect(LabelHistory.make(entries: entries, labels: ["gamma"], now: CalendarTests.date("2026-12-01 12:00")) == LabelHistory())
+    }
 }

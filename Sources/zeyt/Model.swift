@@ -352,6 +352,47 @@ struct PeriodStats: Equatable {
     }
 }
 
+/// When time went into some labels: all of it, per month, first and last day.
+struct LabelHistory: Equatable {
+    var total: TimeInterval = 0
+    /// Days with time on the labels.
+    var days = 0
+    var first: Date?
+    var last: Date?
+    /// Months with time on the labels, newest first.
+    var months: [Month] = []
+
+    struct Month: Equatable {
+        /// First day of the month.
+        let month: Date
+        let seconds: TimeInterval
+        let days: Int
+    }
+
+    /// Like the calendar's days: time on the labels whether they count or not.
+    static func make(entries: [Entry], labels: Set<String>, now: Date) -> LabelHistory {
+        let cal = Calendar.current
+        var h = LabelHistory()
+        var perMonth: [Date: (seconds: TimeInterval, days: Int)] = [:]
+        // Only days that have one of the labels need their blocks.
+        let byDay = Dictionary(grouping: entries) { cal.startOfDay(for: $0.date) }
+        for (day, list) in byDay where list.contains(where: { labels.contains($0.label) }) {
+            let seconds = DaySummary.make(day, entries: list.sorted { $0.date < $1.date }, now: now).time(on: labels)
+            guard seconds > 0 else { continue }
+            h.total += seconds
+            h.days += 1
+            h.first = min(h.first ?? day, day)
+            h.last = max(h.last ?? day, day)
+            let month = MonthGrid.start(of: day)
+            perMonth[month, default: (0, 0)].seconds += seconds
+            perMonth[month, default: (0, 0)].days += 1
+        }
+        h.months = perMonth.map { Month(month: $0.key, seconds: $0.value.seconds, days: $0.value.days) }
+            .sorted { $0.month > $1.month }
+        return h
+    }
+}
+
 /// Month calendar laid out in ISO weeks (Monday to Sunday).
 enum MonthGrid {
     /// First day of the month containing `date`.

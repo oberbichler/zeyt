@@ -292,3 +292,11 @@
 "Vorschläge kommen aus der Anwesenheitserkennung." = "I suggerimenti vengono dal rilevamento della presenza.";
 "Zeigst du auf die Leiste über den Einträgen, erscheint die Uhrzeit in dieser Auflösung. Ein Klick am Beginn eines Eintrags springt in seine Zeile, dazwischen legt er einen Eintrag zu dieser Zeit an. Mit Anwesenheitserkennung reicht die Leiste auf Wunsch von der ersten bis zur letzten Anwesenheit." = "Punta la barra sopra le voci per vedere l’ora con questa risoluzione. Un clic all’inizio di una voce salta alla sua riga; nel mezzo aggiunge una voce a quell’ora. Con il rilevamento della presenza, la barra può andare dalla tua prima all’ultima presenza.";
 "%1$@–%2$@ · neuer Eintrag" = "%1$@–%2$@ · nuova voce";
+"Label oder Account wählen: Tage hervorheben und Verlauf zeigen" = "Scegli un’etichetta o un account: evidenzia i suoi giorni e mostra la cronologia";
+"Wieder den Monat zeigen (Esc)" = "Mostra di nuovo il mese (Esc)";
+"Zahlen dieser Woche zeigen" = "Mostra i dati di questa settimana";
+"Weniger anzeigen" = "Mostra meno";
+"Alle %@ anzeigen" = "Mostra tutte le %@";
+"Verlauf" = "Cronologia";
+"Noch keine Zeit darauf" = "Ancora nessun tempo";
+"Monat im Kalender zeigen" = "Mostra il mese nel calendario";
