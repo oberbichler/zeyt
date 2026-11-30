@@ -295,3 +295,5 @@
 "Noch keine Zeit darauf" = "No time on it yet";
 "Monat im Kalender zeigen" = "Show month in the calendar";
 "Zeit, #label und Kommentar in einer Zeile · „pause“ oder „feierabend“ für einen Stopp · ⌥↑↓ ändert die Zeit" = "Time, #label and comment in one line · “pause” or “feierabend” for a stop · ⌥↑↓ changes the time";
+"Pause, zählt nicht als Arbeitszeit" = "Break, doesn't count as working time";
+"Ende des Arbeitstags" = "End of the working day";

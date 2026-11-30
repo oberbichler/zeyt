@@ -14,7 +14,7 @@ zeyt sends a notification asking what you are working on.
 
 - **Quick entries**: type `#label comment` and press Return or +. Every entry has a label (the first letter gets
   its `#` automatically). An entry runs until the next one;
-  type `pause` to add a break instead (the last one of the day is the end of day). Every entry is one
+  type `pause` (or pick it from the suggestions) to add a break instead (the last one of the day is the end of day); Backspace removes it as a whole. Every entry is one
   line of text, `09:00 #label comment`: select, copy and paste it like any text, ⌥↑/⌥↓ changes the
   time, ↑/↓ go to the line above or below. New users start
   with `#vacation`, `#sick` and `#child-sick`, named in their own language.

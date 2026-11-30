@@ -236,11 +236,22 @@ enum LineStyle {
             s.addAttributes([.font: Look.semibold13], range: tag)
             s.addAttributes([.foregroundColor: NSColor.labelColor], range: NSRange(location: tag.location + 1, length: tag.length - 1))
         }
-        // The gap after the time widens to the text's column. It hangs on the time's last digit: kerning on a
-        // space at the end of the line is dropped, which left the caret of an empty input right after the time.
+        // The gap after the time widens to the text's column: the last space before the text is drawn with a font
+        // stretched to that width, so the caret sits right after the time and right before the text (kerning
+        // draws the caret in the middle of the gap). Without text, kerning on the time's last digit: a space at
+        // the end of the line gets no width of its own, which left the caret of an empty input after the time.
         if timeLength > 0, p.textStart > timeLength {
             let before = s.attributedSubstring(from: NSRange(location: 0, length: p.textStart)).size().width
-            s.addAttribute(.kern, value: max(0, textX - before), range: NSRange(location: timeLength - 1, length: 1))
+            let gap = max(0, textX - before)
+            let at = p.textStart - 1
+            let space = s.attributedSubstring(from: NSRange(location: at, length: 1)).size().width
+            if p.textStart < s.length, space > 0,
+               let wide = NSFont(descriptor: Look.regular13.fontDescriptor,
+                                 textTransform: AffineTransform(scaleByX: (space + gap) / space, byY: 1)) {
+                s.addAttribute(.font, value: wide, range: NSRange(location: at, length: 1))
+            } else {
+                s.addAttribute(.kern, value: gap, range: NSRange(location: timeLength - 1, length: 1))
+            }
         }
         if truncate {
             let para = NSMutableParagraphStyle()

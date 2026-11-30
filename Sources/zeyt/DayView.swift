@@ -560,7 +560,13 @@ struct DayView: View {
 
     private func suggestions(for key: Key, _ ctx: Ctx) -> [Rules.Suggestion] {
         guard let ac, ac.key == key else { return [] }
-        return Rules.suggest(ac.typed ? ac.query : "", stats: ctx.stats, registry: store.labelInfo)
+        let items = Rules.suggest(ac.typed ? ac.query : "", stats: ctx.stats, registry: store.labelInfo)
+        return ac.typed ? Rules.withStops(items, query: ac.query) : items
+    }
+
+    /// The line with suggestion `s` taken: a label replaces the "#label", a stop the whole text.
+    private func applying(_ s: Rules.Suggestion, to line: String) -> (line: String, caret: Int) {
+        s.stop ? EntryLine(line).replacingText(withStop: s.label) : EntryLine(line).replacingLabel(with: Rules.tag(s.label))
     }
 
     private func selectedIndex(_ key: Key, _ items: [Rules.Suggestion]) -> Int {
@@ -585,9 +591,12 @@ struct DayView: View {
                     SuggestionList(
                         heading: ac.typed && !ac.query.isEmpty ? L("Passende Labels") : L("Zuletzt verwendet"),
                         items: items.map {
-                            .init(id: $0.id, title: "#" + $0.label, meta: $0.meta,
-                                  color: $0.isNew ? nil : color($0.label, ctx), isNew: $0.isNew,
-                                  icon: LabelKind.of($0.label).isAbsence ? LabelKind.of($0.label).icon : nil)
+                            $0.stop
+                                ? .init(id: $0.id, title: $0.label, meta: $0.meta, color: nil,
+                                        icon: Rules.stop($0.label) == "pause" ? "cup.and.saucer" : "moon")
+                                : .init(id: $0.id, title: "#" + $0.label, meta: $0.meta,
+                                        color: $0.isNew ? nil : color($0.label, ctx), isNew: $0.isNew,
+                                        icon: LabelKind.of($0.label).isAbsence ? LabelKind.of($0.label).icon : nil)
                         },
                         selected: selected,
                         onPick: { pick(ac.key, items[$0], ctx) },
@@ -635,9 +644,10 @@ struct DayView: View {
             let i = selectedIndex(key, items)
             if i >= 0 {
                 self.ac = nil
-                return EntryLine(old).replacingLabel(with: Rules.tag(items[i].label))
+                return applying(items[i], to: old)
             }
         }
+        if let r = EntryLine.deletingStop(old, replacing: range, with: string) { return r }
         return EntryLine.autoTag(old, replacing: range, with: string)
     }
 
@@ -730,7 +740,7 @@ struct DayView: View {
 
     /// A suggestion becomes the line's label; the caret goes behind it, ready for the comment.
     private func pick(_ key: Key, _ s: Rules.Suggestion, _ ctx: Ctx) {
-        let r = EntryLine(line(key, ctx)).replacingLabel(with: Rules.tag(s.label))
+        let r = applying(s, to: line(key, ctx))
         setLine(key, r.line, ctx)
         ac = nil
         focus(key == .draft ? .draft : { if case .row(let id) = key { return .row(id) }; return .draft }(), caret: .at(r.caret))

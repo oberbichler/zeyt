@@ -295,3 +295,5 @@
 "Noch keine Zeit darauf" = "Todavía sin tiempo";
 "Monat im Kalender zeigen" = "Mostrar el mes en el calendario";
 "Zeit, #label und Kommentar in einer Zeile · „pause“ oder „feierabend“ für einen Stopp · ⌥↑↓ ändert die Zeit" = "Hora, #etiqueta y comentario en una línea · «pause» o «feierabend» para una parada · ⌥↑↓ cambia la hora";
+"Pause, zählt nicht als Arbeitszeit" = "Pausa, no cuenta como tiempo de trabajo";
+"Ende des Arbeitstags" = "Fin de la jornada laboral";

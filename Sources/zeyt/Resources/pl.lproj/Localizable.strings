@@ -295,3 +295,5 @@
 "Noch keine Zeit darauf" = "Jeszcze bez czasu";
 "Monat im Kalender zeigen" = "Pokaż miesiąc w kalendarzu";
 "Zeit, #label und Kommentar in einer Zeile · „pause“ oder „feierabend“ für einen Stopp · ⌥↑↓ ändert die Zeit" = "Czas, #etykieta i komentarz w jednym wierszu · „pause” lub „feierabend” dla przerwy · ⌥↑↓ zmienia czas";
+"Pause, zählt nicht als Arbeitszeit" = "Przerwa, nie liczy się do czasu pracy";
+"Ende des Arbeitstags" = "Koniec dnia pracy";
