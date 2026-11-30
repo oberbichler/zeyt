@@ -140,7 +140,27 @@ enum Rules {
         let label: String
         let meta: String
         let isNew: Bool
-        var id: String { label }
+        /// "pause"/"feierabend": goes into the line without "#".
+        var stop = false
+        var id: String { (stop ? "stop:" : "") + label }
+    }
+
+    /// The suggestions with the stops whose word starts with `query` (in the app's language or as stored),
+    /// after the labels that start with it too. A "new label" item with a stop's word is dropped.
+    static func withStops(_ items: [Suggestion], query: String) -> [Suggestion] {
+        let q = query.lowercased()
+        guard !q.isEmpty else { return items }
+        let stops: [Suggestion] = [("pause", L("Pause, zählt nicht als Arbeitszeit")), ("feierabend", L("Ende des Arbeitstags"))]
+            .compactMap { stored, meta in
+                let word = L(stored).lowercased()
+                guard word.hasPrefix(q) || stored.hasPrefix(q) else { return nil }
+                return Suggestion(label: word.hasPrefix(q) ? word : stored, meta: meta, isNew: false, stop: true)
+            }
+        guard !stops.isEmpty else { return items }
+        var rest = items.filter { !($0.isNew && Rules.stop($0.label) != nil) }
+        let at = rest.prefix { !$0.isNew && $0.label.lowercased().hasPrefix(q) }.count
+        rest.insert(contentsOf: stops, at: at)
+        return rest
     }
 
     /// Label suggestions: all (most recently used first) or filtered by label, account and project.
@@ -584,6 +604,20 @@ struct EntryLine: Equatable {
         let sep = head.isEmpty || head.hasSuffix(" ") ? "" : " "
         let new = head + sep + tag + " " + text
         return (new, (head + sep + tag).utf16.count + 1)
+    }
+
+    /// The text replaced by the stop `word` ("pause"), without "#"; a stop has no comment. The caret goes to the end.
+    func replacingText(withStop word: String) -> (line: String, caret: Int) {
+        let new = (line as NSString).substring(to: textStart) + word
+        return (new, (new as NSString).length)
+    }
+
+    /// Backspace or Delete on a stop's word removes it as a whole, like one character: "pause" is one thing.
+    static func deletingStop(_ line: String, replacing range: NSRange, with string: String) -> (line: String, caret: Int)? {
+        let p = EntryLine(line)
+        guard string.isEmpty, range.length == 1, p.isStop, range.location >= p.textStart else { return nil }
+        let head = (line as NSString).substring(to: p.textStart)
+        return (head, (head as NSString).length)
     }
 
     /// ⌥↑/⌥↓: the hour (caret in the hour) or the minutes in steps of 5, keeping the caret. nil without a time.

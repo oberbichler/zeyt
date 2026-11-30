@@ -387,6 +387,28 @@ struct EntryLineTests {
         #expect(EntryLine.autoTag("09:00 #", replacing: NSRange(location: 7, length: 0), with: "a") == nil)
     }
 
+    @Test func stopsAsSuggestions() {
+        let items = [Rules.Suggestion(label: "payments", meta: "", isNew: false),
+                     Rules.Suggestion(label: "alpha", meta: "", isNew: false)]
+        // After the labels that start with the query, before the rest.
+        #expect(Rules.withStops(items, query: "pa").map(\.label) == ["payments", "pause", "alpha"])
+        #expect(Rules.withStops(items, query: "fei").map(\.label) == ["feierabend", "payments", "alpha"])
+        #expect(Rules.withStops(items, query: "").map(\.label) == ["payments", "alpha"])
+        // No "new label #pause".
+        let new = [Rules.Suggestion(label: "pause", meta: "", isNew: true)]
+        #expect(Rules.withStops(new, query: "pause").map(\.stop) == [true])
+        // Taken: the whole text, without "#".
+        #expect(EntryLine("12:00 #pa").replacingText(withStop: "pause") == ("12:00 pause", 11))
+    }
+
+    @Test func stopIsDeletedAsAWhole() {
+        #expect(EntryLine.deletingStop("12:00 feierabend", replacing: NSRange(location: 15, length: 1), with: "")! == ("12:00 ", 6))
+        #expect(EntryLine.deletingStop("12:00 pause", replacing: NSRange(location: 6, length: 1), with: "")! == ("12:00 ", 6))
+        #expect(EntryLine.deletingStop("12:00 pause", replacing: NSRange(location: 4, length: 1), with: "") == nil)
+        #expect(EntryLine.deletingStop("12:00 #alpha", replacing: NSRange(location: 11, length: 1), with: "") == nil)
+        #expect(EntryLine.deletingStop("12:00 pause", replacing: NSRange(location: 10, length: 1), with: "x") == nil)
+    }
+
     @Test func everyEntryHasALabel() {
         for ok in ["09:00 ", "09:00 #", "09:00 #a", "09:00 #a Sync", "09:00 pause", "09:00 #pause", "#a x"] {
             #expect(!EntryLine(ok).missingLabel, "\(ok)")
