@@ -1,4 +1,3 @@
-"# tippen macht daraus eine Tätigkeit" = "Type # to turn it into an activity";
 "#%@ anlegen" = "Create #%@";
 "#%@ gelöscht" = "#%@ deleted";
 "#%@ läuft – keine Erinnerung nötig" = "#%@ running – no reminder needed";
@@ -6,8 +5,6 @@
 "#label Kommentar" = "#label comment";
 "#label hinzufügen" = "Add #label";
 "%1$@ %2$@ gelöscht" = "%1$@ %2$@ deleted";
-"%1$@ %2$@ → Feierabend" = "%1$@ %2$@ → end of day";
-"%1$@ %2$@ → Pause" = "%1$@ %2$@ → break";
 "%1$@ (Zeile %2$@)" = "%1$@ (line %2$@)";
 "%1$@ kopiert · %2$@ Einträge" = "%1$@ copied · %2$@ entries";
 "%1$@ von %2$@ Tagen haben schon Einträge." = "%1$@ of %2$@ days already have entries.";
@@ -98,8 +95,6 @@
 "Keine Erinnerung nötig" = "No reminder needed";
 "Keine Tage im Zeitraum" = "No days in range";
 "Kind krank" = "Child sick";
-"Klick wählt Stunde oder Minute · Ziffern tippen · ⌥↑↓ ändern (Minuten in 5er-Schritten) · Pfeiltasten wechseln das Feld" = "Click selects hour or minute · type digits · ⌥↑↓ to change (minutes in steps of 5) · arrow keys switch field";
-"Kommentar" = "Comment";
 "Kopieren" = "Copy";
 "Kopierten Tag einfügen" = "Paste copied day";
 "Krank" = "Sick";
@@ -200,7 +195,6 @@
 "pause" = "break";
 "urlaub" = "vacation";
 "Die Zeit dieser Labels zählt nicht zu den Stunden und BT von Tag, Woche und Wochenleiste. Abwesenheiten zählen anfangs nicht; Art und „Zählt“ lassen sich auch im Fenster „Labels“ einstellen. Ausgeschaltet zählt alles. Der Export entscheidet im Skript selbst." = "Time with these labels doesn't count toward the hours and PD of day, week and week bar. Absences don't count at first; kind and “Counts” can also be set in the “Labels” window. When off, everything counts. The export script decides for itself.";
-"Backspace auf dem # macht eine Pause (am Tagesende Feierabend)" = "Backspace on the # makes a break (end of day at the end)";
 "Feierabend einfügen" = "Add end of day";
 "Pause einfügen" = "Add break";
 "Unverplant einfügen" = "Add unassigned";
@@ -300,3 +294,4 @@
 "Verlauf" = "History";
 "Noch keine Zeit darauf" = "No time on it yet";
 "Monat im Kalender zeigen" = "Show month in the calendar";
+"Zeit, #label und Kommentar in einer Zeile · „pause“ oder „feierabend“ für einen Stopp · ⌥↑↓ ändert die Zeit" = "Time, #label and comment in one line · “pause” or “feierabend” for a stop · ⌥↑↓ changes the time";

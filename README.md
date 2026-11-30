@@ -12,8 +12,11 @@ zeyt sends a notification asking what you are working on.
 
 ## Features
 
-- **Quick entries**: type `#label comment` and press Return or +. An entry runs until the next one;
-  delete the `#` to add a break instead (the last one of the day is the end of day). New users start
+- **Quick entries**: type `#label comment` and press Return or +. Every entry has a label (the first letter gets
+  its `#` automatically). An entry runs until the next one;
+  type `pause` to add a break instead (the last one of the day is the end of day). Every entry is one
+  line of text, `09:00 #label comment`: select, copy and paste it like any text, ⌥↑/⌥↓ changes the
+  time, ↑/↓ go to the line above or below. New users start
   with `#vacation`, `#sick` and `#child-sick`, named in their own language.
 - **Menu bar**: shows the running label and its duration at a glance.
 - **Presence detection**: zeyt notes when you are at the Mac (input, screen lock, sleep, a call on the

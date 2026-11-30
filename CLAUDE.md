@@ -72,7 +72,7 @@ täglich und lässt Änderungen und Fixes über Claude machen.
 | `EntryStore.swift` | `Entry`, `LabelKind` (Arbeit/Abwesenheiten), `LabelInfo` (Account, Projekt, Art, zählt), Laden/Speichern von `log.csv` und `labels.json`, Einfügen/Rückgängig |
 | `DayView.swift` | Popover: Kopf mit Wochenleiste, Tagesliste, Eingabezeile, Zahnrad-Menü, Toasts, Fokus/Navigation |
 | `DayParts.swift` | Bausteine dazu: `DayBar`, `WeekDayCell`, `StatView`, `HoverRow`, `KindDot`, Knöpfe, `RowMetrics` |
-| `Fields.swift`, `ComboBox.swift` | Eingabefelder (Zeit, Label, Kommentar) |
+| `Fields.swift`, `ComboBox.swift` | Eingabefelder: `LineField`/`EntryLineView` – ein Eintrag als eine Textzeile „09:00 #label Kommentar“ (Regeln in `EntryLine`, `Model.swift`; Darstellung `LineStyle`), `KeyTextField` für andere Felder |
 | `DayCopy.swift` | Tag kopieren/einfügen, Zwischenablage |
 | `LabelsView.swift` | Fenster „Labels“ (Account, Projekt) |
 | `CalendarView.swift` | Fenster „Kalender“: Monat in KW-Zeilen, rechts Zahlen zum Monat (Klick auf eine KW: zur Woche); Label/Account darin hebt dessen Tage hervor, festgehalten mit Verlauf pro Monat; Label-Menü im Kopf (`MonthGrid`, `DaySummary`, `PeriodStats`, `LabelHistory` in `Model.swift`) |
