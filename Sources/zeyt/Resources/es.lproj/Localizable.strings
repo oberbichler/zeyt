@@ -1,4 +1,3 @@
-"# tippen macht daraus eine Tätigkeit" = "Escribe # para convertirlo en tarea";
 "#%@ anlegen" = "Crear #%@";
 "#%@ gelöscht" = "#%@ eliminada";
 "#%@ läuft – keine Erinnerung nötig" = "#%@ en curso – sin recordatorio";
@@ -6,8 +5,6 @@
 "#label Kommentar" = "#label comentario";
 "#label hinzufügen" = "Añadir #label";
 "%1$@ %2$@ gelöscht" = "%1$@ %2$@ eliminado";
-"%1$@ %2$@ → Feierabend" = "%1$@ %2$@ → Fin de jornada";
-"%1$@ %2$@ → Pause" = "%1$@ %2$@ → Pausa";
 "%1$@ (Zeile %2$@)" = "%1$@ (línea %2$@)";
 "%1$@ kopiert · %2$@ Einträge" = "%1$@ copiado · %2$@ entradas";
 "%1$@ von %2$@ Tagen haben schon Einträge." = "%1$@ de %2$@ días ya tienen entradas.";
@@ -98,8 +95,6 @@
 "Keine Erinnerung nötig" = "No hace falta recordatorio";
 "Keine Tage im Zeitraum" = "No hay días en el periodo";
 "Kind krank" = "Hijo enfermo";
-"Klick wählt Stunde oder Minute · Ziffern tippen · ⌥↑↓ ändern (Minuten in 5er-Schritten) · Pfeiltasten wechseln das Feld" = "Clic elige hora o minuto · escribe dígitos · ⌥↑↓ cambia (minutos de 5 en 5) · flechas cambian de campo";
-"Kommentar" = "Comentario";
 "Kopieren" = "Copiar";
 "Kopierten Tag einfügen" = "Pegar día copiado";
 "Krank" = "Baja";
@@ -200,7 +195,6 @@
 "pause" = "pausa";
 "urlaub" = "vacaciones";
 "Die Zeit dieser Labels zählt nicht zu den Stunden und BT von Tag, Woche und Wochenleiste. Abwesenheiten zählen anfangs nicht; Art und „Zählt“ lassen sich auch im Fenster „Labels“ einstellen. Ausgeschaltet zählt alles. Der Export entscheidet im Skript selbst." = "El tiempo de estas etiquetas no cuenta en las horas y JP del día, la semana y la barra semanal. Las ausencias no cuentan al principio; el tipo y «Cuenta» también se ajustan en la ventana «Etiquetas». Desactivado, cuenta todo. La exportación lo decide en su script.";
-"Backspace auf dem # macht eine Pause (am Tagesende Feierabend)" = "Retroceso sobre el # crea una pausa (fin de jornada al final)";
 "Feierabend einfügen" = "Añadir fin de jornada";
 "Pause einfügen" = "Añadir pausa";
 "Unverplant einfügen" = "Añadir sin asignar";
@@ -300,3 +294,4 @@
 "Verlauf" = "Historial";
 "Noch keine Zeit darauf" = "Todavía sin tiempo";
 "Monat im Kalender zeigen" = "Mostrar el mes en el calendario";
+"Zeit, #label und Kommentar in einer Zeile · „pause“ oder „feierabend“ für einen Stopp · ⌥↑↓ ändert die Zeit" = "Hora, #etiqueta y comentario en una línea · «pause» o «feierabend» para una parada · ⌥↑↓ cambia la hora";

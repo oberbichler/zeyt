@@ -2,12 +2,13 @@ import AppKit
 import SwiftUI
 
 /// Keys a field reports to its owner before handling them itself.
-/// `newLineBelow`: Shift+Enter.
-enum FieldCommand { case up, down, enter, newLineBelow, escape, tab, leftAtStart, rightAtEnd, deleteAtStart }
+/// `newLineBelow`: Shift+Enter. `stepUp`/`stepDown`: ⌥↑/⌥↓.
+enum FieldCommand { case up, down, enter, newLineBelow, escape, tab, backtab, leftAtStart, rightAtEnd, deleteAtStart, stepUp, stepDown }
 
 /// A request to focus a field; a new `id` triggers it once.
 struct FocusRequest: Equatable {
-    enum Caret { case start, end, all }
+    /// `time`: the time at the start of an entry line selected; `at`: the caret at that offset (clamped).
+    enum Caret: Equatable { case start, end, all, time, at(Int) }
     var id: Int
     var caret: Caret = .end
 }
@@ -26,7 +27,7 @@ final class FieldCell: NSTextFieldCell {
     }
 }
 
-final class FocusTextField: NSTextField {
+class FocusTextField: NSTextField {
     var onFocus: (() -> Void)?
     var onBlur: (() -> Void)?
 
@@ -133,8 +134,9 @@ struct KeyTextField: NSViewRepresentable {
                 let length = (f.stringValue as NSString).length
                 switch focus.caret {
                 case .start: editor.selectedRange = NSRange(location: 0, length: 0)
-                case .end: editor.selectedRange = NSRange(location: length, length: 0)
+                case .end, .time: editor.selectedRange = NSRange(location: length, length: 0)
                 case .all: editor.selectAll(nil)
+                case .at(let i): editor.selectedRange = NSRange(location: min(max(0, i), length), length: 0)
                 }
             }
         }
@@ -214,396 +216,317 @@ enum Look {
     static let warningText = Color(red: 0.79, green: 0.20, blue: 0.0)
 }
 
-/// Segmented time input like an HTML `type="time"` field: click selects hour or minute,
-/// digits fill the segment and move on, ⌥↑/⌥↓ change it (minutes in steps of 5), ←/→ and Tab switch,
-/// Backspace clears, Enter commits, Esc reverts. Commits when focus leaves.
-/// ↑/↓, ← on the hour and → on the minute leave the field like in a line of text (`onNavigate`).
-final class TimeSegmentView: NSView {
-    enum Segment { case hour, minute }
+/// How an entry line looks: the time semibold, the text from `textX` on (its column), "#" grey, the label
+/// semibold, everything else grey; a time that isn't one in orange.
+enum LineStyle {
+    /// Borderless text fields draw their text this far in.
+    static let inset: CGFloat = 2
 
-    var hour: Int?
-    var minute: Int?
-    var centered = false
-    var onCommit: ((Int, Int) -> Void)?
-    var onEnter: (() -> Void)?
-    /// Tab on the minute segment, or the minutes were typed completely: move on to the next field.
-    /// Return false to just leave the field (Tab) or stay (typing).
-    var onTab: (() -> Bool)?
-    var onFocusChange: ((Bool) -> Void)?
-    /// .up, .down, .leftAtStart, .rightAtEnd; returns whether another field took over.
-    var onNavigate: ((FieldCommand) -> Bool)?
-
-    private(set) var selected: Segment?
-    private var buffer = ""
-    private var original: (Int?, Int?) = (nil, nil)
-    private let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold)
-
-    var isFocused: Bool { window?.firstResponder === self }
-
-    override var acceptsFirstResponder: Bool { true }
-    override var isFlipped: Bool { true }
-    override var intrinsicContentSize: NSSize { NSSize(width: Look.width("00:00", font) + 8, height: 20) }
-
-    override func becomeFirstResponder() -> Bool {
-        original = (hour, minute)
-        if selected == nil { selected = .hour }
-        buffer = ""
-        needsDisplay = true
-        onFocusChange?(true)
-        return true
-    }
-
-    override func resignFirstResponder() -> Bool {
-        commit()
-        selected = nil
-        needsDisplay = true
-        onFocusChange?(false)
-        return true
-    }
-
-    /// ⌘V: a time like "9:30", "09.30" or "0930" from the clipboard; ⌘C copies the time.
-    @objc func paste(_ sender: Any?) {
-        if !paste(NSPasteboard.general.string(forType: .string) ?? "") { NSSound.beep() }
-    }
-
-    /// Takes a pasted time; false if the text is none.
-    func paste(_ text: String) -> Bool {
-        guard let t = Fmt.parseTime(text.trimmingCharacters(in: .whitespacesAndNewlines)) else { return false }
-        hour = t.hour
-        minute = t.minute
-        buffer = ""
-        needsDisplay = true
-        return true
-    }
-
-    @objc func copy(_ sender: Any?) {
-        guard let h = hour, let m = minute else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(String(format: "%02d:%02d", h, m), forType: .string)
-    }
-
-    func focus(_ segment: Segment = .hour) {
-        selected = segment
-        buffer = ""
-        if !isFocused { window?.makeFirstResponder(self) }
-        needsDisplay = true
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        let p = convert(event.locationInWindow, from: nil)
-        focus(p.x < metrics().colon ? .hour : .minute)
-    }
-
-    override func keyDown(with event: NSEvent) {
-        switch event.keyCode {
-        case 126, 125:
-            let up = event.keyCode == 126
-            if event.modifierFlags.contains(.option) { step(up ? 1 : -1) } else { _ = onNavigate?(up ? .up : .down) }
-        case 123:
-            if selected == .hour { _ = onNavigate?(.leftAtStart) } else { select(.hour) }
-        case 124:
-            if selected == .minute { _ = onNavigate?(.rightAtEnd) } else { select(.minute) }
-        case 48:
-            if event.modifierFlags.contains(.shift) { select(.hour) }
-            else if selected == .hour { select(.minute) }
-            else if onTab?() != true { window?.makeFirstResponder(nil) }
-        case 51, 117:
-            if selected == .hour { hour = nil } else { minute = nil }
-            buffer = ""
-        case 36, 76:
-            commit()
-            if event.modifierFlags.contains(.shift), onNavigate?(.newLineBelow) == true { break }
-            if let onEnter { onEnter() } else { window?.makeFirstResponder(nil) }
-        case 53:
-            (hour, minute) = original
-            window?.makeFirstResponder(nil)
-        default:
-            guard let c = event.characters?.first else { return }
-            if let d = c.wholeNumberValue, c.isASCII { type(d) }
-            else if ":. ".contains(c) { select(.minute) }
-            else { NSSound.beep() }
+    static func attributed(_ line: String, textX: CGFloat, truncate: Bool = false) -> NSAttributedString {
+        let p = EntryLine(line)
+        let s = NSMutableAttributedString(string: line, attributes: [.font: Look.regular13, .foregroundColor: NSColor.secondaryLabelColor])
+        let timeLength = (p.timeText as NSString).length
+        if timeLength > 0 {
+            s.addAttributes([.font: Look.timeFont, .foregroundColor: p.time == nil ? NSColor.systemOrange : NSColor.labelColor],
+                            range: NSRange(location: 0, length: timeLength))
         }
-        needsDisplay = true
+        if p.missingLabel {
+            s.addAttribute(.foregroundColor, value: NSColor.systemOrange, range: NSRange(location: p.textStart, length: s.length - p.textStart))
+        } else if let tag = p.tagRange, !p.isStop {
+            s.addAttributes([.font: Look.semibold13], range: tag)
+            s.addAttributes([.foregroundColor: NSColor.labelColor], range: NSRange(location: tag.location + 1, length: tag.length - 1))
+        }
+        // The gap after the time widens to the text's column. It hangs on the time's last digit: kerning on a
+        // space at the end of the line is dropped, which left the caret of an empty input right after the time.
+        if timeLength > 0, p.textStart > timeLength {
+            let before = s.attributedSubstring(from: NSRange(location: 0, length: p.textStart)).size().width
+            s.addAttribute(.kern, value: max(0, textX - before), range: NSRange(location: timeLength - 1, length: 1))
+        }
+        if truncate {
+            let para = NSMutableParagraphStyle()
+            para.lineBreakMode = .byTruncatingTail
+            s.addAttribute(.paragraphStyle, value: para, range: NSRange(location: 0, length: s.length))
+        }
+        return s
     }
 
-    private func select(_ s: Segment) {
-        selected = s
-        buffer = ""
+    /// Where the text up to `offset` ends, from the field's leading edge.
+    static func x(_ line: String, textX: CGFloat, upTo offset: Int) -> CGFloat {
+        let a = attributed(line, textX: textX)
+        return inset + a.attributedSubstring(from: NSRange(location: 0, length: min(offset, a.length))).size().width
+    }
+}
+
+/// Text field of an entry line.
+final class LineTextField: FocusTextField {
+    /// Replaces the whole text as one undoable edit; the caret goes to `caret`, or stays where it was.
+    func replaceAll(_ tv: NSTextView, with line: String, caret: Int?) {
+        let keep = tv.selectedRange()
+        let full = NSRange(location: 0, length: (tv.string as NSString).length)
+        if tv.shouldChangeText(in: full, replacementString: line) {
+            tv.replaceCharacters(in: full, with: line)
+            tv.didChangeText()
+        }
+        let length = (line as NSString).length
+        tv.setSelectedRange(caret.map { NSRange(location: min($0, length), length: 0) }
+            ?? NSRange(location: min(keep.location, length), length: min(keep.length, max(0, length - keep.location))))
+    }
+}
+
+/// The one edit that turned `old` into `new`: the replaced range of `old` and what took its place.
+func singleEdit(from old: String, to new: String) -> (range: NSRange, string: String) {
+    let a = old as NSString, b = new as NSString
+    var prefix = 0
+    while prefix < a.length, prefix < b.length, a.character(at: prefix) == b.character(at: prefix) { prefix += 1 }
+    var suffix = 0
+    while suffix < a.length - prefix, suffix < b.length - prefix,
+          a.character(at: a.length - 1 - suffix) == b.character(at: b.length - 1 - suffix) { suffix += 1 }
+    return (NSRange(location: prefix, length: a.length - prefix - suffix),
+            b.substring(with: NSRange(location: prefix, length: b.length - prefix - suffix)))
+}
+
+/// One entry as one line of text, "09:00 #label comment": ⌘A, copy, paste, undo and selecting work across
+/// the whole line. The parts are styled as typed (`LineStyle`). ↑/↓, Enter, Esc, Tab and ⌥↑/⌥↓ go to
+/// `onCommand` first, with the caret.
+struct LineField: NSViewRepresentable {
+    let text: String
+    /// Where the text after the time starts (its column), from the start of the time.
+    var textX: CGFloat
+    var focus: FocusRequest?
+    var onChange: (String, Int) -> Void = { _, _ in }
+    var onCaret: (Int) -> Void = { _ in }
+    var onEdit: (String, NSRange, String) -> (line: String, caret: Int)? = { _, _, _ in nil }
+    var onCommand: (FieldCommand, Int) -> Bool = { _, _ in false }
+    var onFocusChange: (Bool) -> Void = { _ in }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: LineTextField, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? nsView.intrinsicContentSize.width, height: nsView.intrinsicContentSize.height)
     }
 
-    private func type(_ d: Int) {
-        guard let seg = selected else { return }
-        let maxFirst = seg == .hour ? 2 : 5
-        if buffer.isEmpty {
-            buffer = "\(d)"
-            set(seg, d)
-            if d > maxFirst { advance() }
+    func makeNSView(context: Context) -> LineTextField {
+        let f = LineTextField()
+        f.isBordered = false
+        f.drawsBackground = false
+        f.focusRingType = .none
+        f.font = Look.regular13
+        f.cell?.isScrollable = true
+        f.cell?.wraps = false
+        f.cell?.usesSingleLineMode = true
+        f.lineBreakMode = .byTruncatingTail
+        f.delegate = context.coordinator
+        f.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        f.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let c = context.coordinator
+        f.onFocus = { [weak c, weak f] in
+            guard let c, let f else { return }
+            // The editor exists once the field has become first responder.
+            DispatchQueue.main.async {
+                guard let editor = f.currentEditor() as? NSTextView else { return }
+                c.last = editor.string
+                c.restyle(editor)
+                c.observe(editor)
+            }
+            c.parent.onFocusChange(true)
+        }
+        f.onBlur = { [weak c, weak f] in
+            guard let c, let f else { return }
+            c.stopObserving()
+            c.parent.onFocusChange(false)
+            f.attributedStringValue = LineStyle.attributed(c.parent.text, textX: c.parent.textX, truncate: true)
+        }
+        f.attributedStringValue = LineStyle.attributed(text, textX: textX, truncate: true)
+        return f
+    }
+
+    func updateNSView(_ f: LineTextField, context: Context) {
+        let c = context.coordinator
+        c.parent = self
+        if let editor = f.currentEditor() as? NSTextView {
+            if editor.string != text {
+                c.applying = true
+                f.replaceAll(editor, with: text, caret: nil)
+                c.applying = false
+            }
         } else {
-            let v = Int(buffer)! * 10 + d
-            set(seg, v <= (seg == .hour ? 23 : 59) ? v : d)
-            advance()
+            let styled = LineStyle.attributed(text, textX: textX, truncate: true)
+            if f.attributedStringValue != styled { f.attributedStringValue = styled }
         }
-    }
-
-    /// Segment typed completely: hour → minute → next field.
-    private func advance() {
-        buffer = ""
-        if selected == .hour { selected = .minute } else { _ = onTab?() }
-    }
-
-    private func set(_ seg: Segment, _ v: Int) {
-        if seg == .hour { hour = v } else { minute = v }
-    }
-
-    private func step(_ delta: Int) {
-        buffer = ""
-        switch selected ?? .hour {
-        case .hour:
-            hour = ((hour ?? 0) + delta + 24) % 24
-        case .minute:
-            let m = minute ?? 0
-            let next = delta > 0 ? (m / 5 + 1) * 5 : ((m + 4) / 5 - 1) * 5
-            minute = (next + 60) % 60
-        }
-    }
-
-    private func commit() {
-        buffer = ""
-        guard let h = hour, let m = minute else {
-            (hour, minute) = original
-            return
-        }
-        if original.0 != h || original.1 != m {
-            original = (h, m)
-            onCommit?(h, m)
-        }
-    }
-
-    private func metrics() -> (x: CGFloat, seg: CGFloat, colonW: CGFloat, colon: CGFloat) {
-        let seg = Look.width("00", font)
-        let colonW = Look.width(":", font)
-        let total = seg * 2 + colonW
-        let x = centered ? (bounds.width - total) / 2 : 4
-        return (x, seg, colonW, x + seg + colonW / 2)
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let l = metrics()
-        let lineHeight = font.ascender - font.descender
-        // Half a point up: on the baseline the text fields beside it use (measured in the popover).
-        let y = (bounds.height - lineHeight) / 2 - 0.5
-        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.labelColor]
-        func text(_ v: Int?) -> String { v.map { String(format: "%02d", $0) } ?? "--" }
-        let parts: [(Segment?, String, CGFloat, CGFloat)] = [
-            (.hour, text(hour), l.x, l.seg),
-            (nil, ":", l.x + l.seg, l.colonW),
-            (.minute, text(minute), l.x + l.seg + l.colonW, l.seg),
-        ]
-        for (seg, str, x, w) in parts {
-            if let seg, seg == selected, isFocused {
-                NSColor.controlAccentColor.withAlphaComponent(0.25).setFill()
-                NSBezierPath(roundedRect: NSRect(x: x - 1, y: y - 1, width: w + 2, height: lineHeight + 2), xRadius: 3, yRadius: 3).fill()
+        if let focus, focus.id != c.lastFocus {
+            c.lastFocus = focus.id
+            DispatchQueue.main.async {
+                guard let window = f.window else { return }
+                if f.currentEditor() == nil { window.makeFirstResponder(f) }
+                guard let editor = f.currentEditor() as? NSTextView else { return }
+                let length = (editor.string as NSString).length
+                switch focus.caret {
+                case .start: editor.setSelectedRange(NSRange(location: 0, length: 0))
+                case .end: editor.setSelectedRange(NSRange(location: length, length: 0))
+                case .all: editor.selectAll(nil)
+                case .time:
+                    editor.setSelectedRange(NSRange(location: 0, length: (EntryLine(editor.string).timeText as NSString).length))
+                case .at(let i): editor.setSelectedRange(NSRange(location: min(max(0, i), length), length: 0))
+                }
             }
-            let a = (seg != nil && (seg == .hour ? hour : minute) == nil)
-                ? attrs.merging([.foregroundColor: NSColor.tertiaryLabelColor]) { $1 } : attrs
-            (str as NSString).draw(at: NSPoint(x: x, y: y), withAttributes: a)
+        }
+    }
+
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var parent: LineField
+        var lastFocus = 0
+        /// The text before the latest change, to see what was typed.
+        var last = ""
+        /// Set while the text is replaced from outside or by a rewrite: no rewriting of that.
+        var applying = false
+        private var observer: NSObjectProtocol?
+
+        init(_ parent: LineField) { self.parent = parent }
+
+        func restyle(_ editor: NSTextView) {
+            guard let storage = editor.textStorage else { return }
+            let styled = LineStyle.attributed(editor.string, textX: parent.textX)
+            storage.beginEditing()
+            styled.enumerateAttributes(in: NSRange(location: 0, length: styled.length)) { attrs, range, _ in
+                storage.setAttributes(attrs, range: range)
+            }
+            storage.endEditing()
+            editor.typingAttributes = [.font: Look.regular13, .foregroundColor: NSColor.secondaryLabelColor]
+        }
+
+        func observe(_ editor: NSTextView) {
+            stopObserving()
+            observer = NotificationCenter.default.addObserver(forName: NSTextView.didChangeSelectionNotification,
+                                                              object: editor, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.parent.onCaret(editor.selectedRange().location)
+                }
+            }
+        }
+
+        func stopObserving() {
+            if let observer { NotificationCenter.default.removeObserver(observer) }
+            observer = nil
+        }
+
+        func controlTextDidChange(_ note: Notification) {
+            guard let f = note.object as? LineTextField, let editor = f.currentEditor() as? NSTextView else { return }
+            // What was typed may be rewritten ("#" before a first letter, a suggestion taken on Space).
+            if !applying {
+                let edit = singleEdit(from: last, to: editor.string)
+                if let r = parent.onEdit(last, edit.range, edit.string) {
+                    applying = true
+                    f.replaceAll(editor, with: r.line, caret: r.caret)
+                    applying = false
+                }
+            }
+            last = editor.string
+            restyle(editor)
+            parent.onChange(editor.string, editor.selectedRange().location)
+        }
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            let caret = textView.selectedRange().location
+            let event = NSApp.currentEvent
+            // ⌥↑/⌥↓ arrive as paragraph moves; they change the time.
+            if let event, event.type == .keyDown, event.modifierFlags.contains(.option), [125, 126].contains(event.keyCode) {
+                return parent.onCommand(event.keyCode == 126 ? .stepUp : .stepDown, caret)
+            }
+            switch selector {
+            case #selector(NSResponder.moveUp(_:)): return parent.onCommand(.up, caret)
+            case #selector(NSResponder.moveDown(_:)): return parent.onCommand(.down, caret)
+            case #selector(NSResponder.insertNewline(_:)):
+                let shift = event?.modifierFlags.contains(.shift) == true
+                return parent.onCommand(shift ? .newLineBelow : .enter, caret)
+            case #selector(NSResponder.cancelOperation(_:)): return parent.onCommand(.escape, caret)
+            case #selector(NSResponder.insertTab(_:)): return parent.onCommand(.tab, caret)
+            case #selector(NSResponder.insertBacktab(_:)): return parent.onCommand(.backtab, caret)
+            case #selector(NSResponder.moveRight(_:)):
+                let r = textView.selectedRange()
+                return r.length == 0 && r.location == (textView.string as NSString).length ? parent.onCommand(.rightAtEnd, caret) : false
+            default: return false
+            }
         }
     }
 }
 
-struct TimeSegments: NSViewRepresentable {
-    let date: Date
-    var centered = false
+/// An entry line with its chrome: a row cell (border on hover, ring while editing) or bare in the input bar,
+/// which frames it itself. A marker sits at a fixed place (a row's dot, the input's divider) and grey hint text
+/// follows the line (the rest of a suggested label, or what an empty line means). Both step aside while a long
+/// line is edited and scrolls.
+struct EntryLineView<Marker: View>: View {
+    enum Style { case row, input }
+
+    let line: String
+    /// Where the text after the time starts, from the start of the time.
+    let textX: CGFloat
+    let style: Style
+    var hint: LineHint?
+    @ViewBuilder var marker: () -> Marker
+    /// Centre of the marker, from the leading edge.
+    var markerX: CGFloat
     var focus: FocusRequest?
-    var onCommit: (Date) -> Void
-    var onEnter: (() -> Void)?
-    var onTab: (() -> Bool)?
-    var onNavigate: ((FieldCommand) -> Bool)?
-    var onFocusChange: (Bool) -> Void = { _ in }
+    var onChange: (String, Int) -> Void
+    var onCaret: (Int) -> Void
+    var onEdit: (String, NSRange, String) -> (line: String, caret: Int)?
+    var onCommand: (FieldCommand, Int) -> Bool
+    var onFocusChange: (Bool) -> Void
 
-    final class Coordinator { var lastFocus = 0 }
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeNSView(context: Context) -> TimeSegmentView {
-        let v = TimeSegmentView()
-        v.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        return v
-    }
-
-    func updateNSView(_ v: TimeSegmentView, context: Context) {
-        v.centered = centered
-        v.onEnter = onEnter
-        v.onTab = onTab
-        v.onNavigate = onNavigate
-        v.onFocusChange = onFocusChange
-        v.onCommit = { h, m in
-            onCommit(Calendar.current.date(bySettingHour: h, minute: m, second: 0, of: date)!)
-        }
-        if !v.isFocused {
-            let c = Calendar.current.dateComponents([.hour, .minute], from: date)
-            if v.hour != c.hour || v.minute != c.minute {
-                v.hour = c.hour
-                v.minute = c.minute
-                v.needsDisplay = true
-            }
-        }
-        if let focus, focus.id != context.coordinator.lastFocus {
-            context.coordinator.lastFocus = focus.id
-            // Caret .end = minute segment (coming from the right), otherwise the hour.
-            DispatchQueue.main.async { v.focus(focus.caret == .end ? .minute : .hour) }
-        }
-    }
-}
-
-/// Time cell: transparent in rows (border on hover, accent ring while editing).
-/// `bare` draws no chrome at all – the input bar frames it together with the label field.
-struct TimeField: View {
-    let date: Date
-    var bare = false
-    var onFocusChange: (Bool) -> Void = { _ in }
-    var focus: FocusRequest?
-    var onCommit: (Date) -> Void
-    var onEnter: (() -> Void)?
-    var onTab: (() -> Bool)?
-    var onNavigate: ((FieldCommand) -> Bool)?
     @State private var focused = false
     @State private var hovering = false
 
-    init(date: Date, bare: Bool = false, focus: FocusRequest? = nil, onCommit: @escaping (Date) -> Void,
-         onEnter: (() -> Void)? = nil, onTab: (() -> Bool)? = nil, onNavigate: ((FieldCommand) -> Bool)? = nil,
-         onFocusChange: @escaping (Bool) -> Void = { _ in }) {
-        self.date = date
-        self.bare = bare
-        self.onFocusChange = onFocusChange
-        self.focus = focus
-        self.onCommit = onCommit
-        self.onEnter = onEnter
-        self.onTab = onTab
-        self.onNavigate = onNavigate
-    }
+    /// The field starts this far in, so that the time lines up with the time column of the rows.
+    private var lead: CGFloat { style == .row ? RowMetrics.fieldInset : 0 }
 
     var body: some View {
-        let r = RoundedRectangle(cornerRadius: 5)
-        let chrome = !bare && (focused || hovering)
-        TimeSegments(date: date, centered: bare, focus: focus, onCommit: onCommit, onEnter: onEnter, onTab: onTab,
-                     onNavigate: onNavigate, onFocusChange: { focused = $0; onFocusChange($0) })
-            .frame(height: bare ? 28 : 24)
-            .background(r.fill(chrome ? Color(nsColor: .controlBackgroundColor) : .clear))
-            .overlay {
-                if bare {
-                    EmptyView()
-                } else if focused {
-                    r.strokeBorder(Color.accentColor, lineWidth: 1)
-                        .background(r.stroke(Color.accentColor.opacity(0.35), lineWidth: 3))
-                } else if hovering {
-                    r.strokeBorder(Color.primary.opacity(0.16), lineWidth: 1)
+        LineField(text: line, textX: textX, focus: focus, onChange: onChange, onCaret: onCaret, onEdit: onEdit,
+                  onCommand: onCommand, onFocusChange: { focused = $0; onFocusChange($0) })
+            .frame(height: 20)
+            .padding(.leading, lead)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: style == .row ? 24 : 28)
+            .overlay { GeometryReader { geo in decorations(width: geo.size.width, height: geo.size.height) } }
+            .background(background)
+            .overlay(border)
+            .onHover { hovering = $0 }
+    }
+
+    @ViewBuilder private func decorations(width: CGFloat, height: CGFloat) -> some View {
+        let end = lead + LineStyle.x(line, textX: textX, upTo: (line as NSString).length)
+        if !focused || end + 4 <= width {
+            // A long broken time ("15:mmentar") runs over the marker's place. Measured up to its last character:
+            // that one carries the gap to the text column.
+            let timeLength = (EntryLine(line).timeText as NSString).length
+            let timeEnd = lead + LineStyle.x(line, textX: textX, upTo: max(0, timeLength - 1))
+            ZStack(alignment: .topLeading) {
+                if timeEnd < markerX - 16 { marker().position(x: markerX, y: height / 2) }
+                if let hint {
+                    // A "#" as in a typed label, the rest lighter.
+                    let hash = hint.text.hasPrefix("#")
+                    (Text(hash ? "#" : "").foregroundStyle(.secondary)
+                        + Text(hash ? String(hint.text.dropFirst()) : hint.text)
+                            .foregroundStyle(Color(nsColor: .tertiaryLabelColor)))
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .frame(height: height)
+                        // Text draws its first glyph a little further in than the field does.
+                        // Never left of the text column: "12:00" without the space after it has no gap yet.
+                        .offset(x: lead + max(LineStyle.x(line, textX: textX, upTo: hint.offset), LineStyle.inset + textX) - 1.5)
                 }
             }
-            .onHover { hovering = $0 }
-            .help(L("Klick wählt Stunde oder Minute · Ziffern tippen · ⌥↑↓ ändern (Minuten in 5er-Schritten) · Pfeiltasten wechseln das Feld"))
-    }
-}
-
-/// Label + comment in one field: "# label▸ghost comment".
-struct TagField: View {
-    /// `input`: no chrome of its own, framed by the input bar. `cell`: transparent row cell.
-    enum Style { case input, cell }
-
-    let style: Style
-    @Binding var label: String
-    @Binding var comment: String
-    var labelPlaceholder = "label"
-    var commentPlaceholder = L("Kommentar")
-    var showsComment = true
-    var commentDimmed = false
-    var ghost = ""
-    /// Empty label shown as plain grey text without "#" (a stop row: "pause", "feierabend").
-    var plainWhenEmpty = false
-    var labelFocus: FocusRequest?
-    var commentFocus: FocusRequest?
-    var onLabelFocus: (Bool) -> Void = { _ in }
-    var onCommentFocus: (Bool) -> Void = { _ in }
-    var onLabelCommand: (FieldCommand) -> Bool = { _ in false }
-    var onCommentCommand: (FieldCommand) -> Bool = { _ in false }
-    var onBackgroundTap: () -> Void = {}
-
-    @State private var labelFocused = false
-    @State private var commentFocused = false
-    @State private var hovering = false
-
-    private var focused: Bool { labelFocused || commentFocused }
-
-    private var plain: Bool { plainWhenEmpty && label.isEmpty }
-
-    private var labelWidth: CGFloat {
-        // Width of a shortened label at most; the field itself cuts it in the middle.
-        let shown = labelFocused ? label : Rules.mid(label, Rules.labelShow)
-        let w = Look.width(shown.isEmpty ? labelPlaceholder : shown, plain ? Look.regular13 : Look.semibold13) + 4
-        return min(max(w, 14), style == .input ? 190 : 170)
-    }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Text("#")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .padding(.leading, 4)
-                // Keeps the caret of an empty field off the "#".
-                .padding(.trailing, 2)
-                // Hidden, but keeping its place: turning a stop into a task (and back) moves nothing.
-                .opacity(plain ? 0 : 1)
-            KeyTextField(
-                text: $label, placeholder: labelPlaceholder, font: Look.semibold13,
-                placeholderFont: plain ? Look.regular13 : nil,
-                placeholderColor: plain ? .secondaryLabelColor : .tertiaryLabelColor,
-                truncation: .byTruncatingMiddle, focus: labelFocus,
-                onFocusChange: { labelFocused = $0; onLabelFocus($0) },
-                onCommand: onLabelCommand)
-                .frame(width: labelWidth, height: 20)
-                // AppKit draws the field 2 pt beyond its SwiftUI frame (alignment insets): text scrolled
-                // while typing would show up there, right against the "#".
-                .clipShape(FieldClip())
-            if !ghost.isEmpty {
-                // Right at the end of the typed text, not at the end of the field, which has a minimum
-                // width. The field's 2 pt text inset is already made up by the leading edge of the ghost
-                // (measured: with the inset added, the ghost stood 2 pt apart from the typed text).
-                Text(ghost)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(nsColor: .tertiaryLabelColor))
-                    .fixedSize()
-                    .offset(x: Look.exactWidth(label, Look.semibold13) - labelWidth)
-                    .allowsHitTesting(false)
-            }
-            if showsComment {
-                KeyTextField(
-                    text: $comment, placeholder: commentPlaceholder, font: Look.regular13,
-                    textColor: .secondaryLabelColor,
-                    placeholderColor: commentDimmed ? .quaternaryLabelColor : .tertiaryLabelColor,
-                    focus: commentFocus,
-                    onFocusChange: { commentFocused = $0; onCommentFocus($0) },
-                    onCommand: onCommentCommand)
-                    .frame(height: 20)
-                    // As for the label: text scrolled at the end mustn't creep up to the label.
-                    .clipShape(FieldClip())
-                    .padding(.leading, 2)
-                    .padding(.trailing, 4)
-            } else {
-                Spacer(minLength: 0)
-            }
+            .frame(width: width, height: height, alignment: .topLeading)
+            .clipped()
+            .allowsHitTesting(false)
         }
-        .frame(height: style == .input ? 28 : 24)
-        .background(background)
-        .overlay(border)
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onBackgroundTap)
-        .onHover { hovering = $0 }
     }
 
     @ViewBuilder private var background: some View {
         let r = RoundedRectangle(cornerRadius: 5)
         switch style {
         case .input: Color.clear
-        case .cell: r.fill(focused || hovering ? Color(nsColor: .controlBackgroundColor) : .clear)
+        case .row: r.fill(focused || hovering ? Color(nsColor: .controlBackgroundColor) : .clear)
         }
     }
 
@@ -618,6 +541,20 @@ struct TagField: View {
             r.strokeBorder(Color.primary.opacity(0.16), lineWidth: 1)
         }
     }
+}
+
+/// Grey text after an entry line.
+struct LineHint: Equatable {
+    let text: String
+    /// Where in the line it follows (UTF-16).
+    let offset: Int
+}
+
+/// Places in the input bar (from its leading edge inside the capsule): the line, its divider, its text column.
+enum InputMetrics {
+    static let leading: CGFloat = 13.5
+    static let dividerX: CGFloat = 49
+    static let textX: CGFloat = 55.5
 }
 
 /// The frame of a text field plus room for the caret (about 2 pt wide) at either end.

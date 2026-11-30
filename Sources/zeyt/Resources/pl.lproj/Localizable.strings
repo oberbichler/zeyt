@@ -1,4 +1,3 @@
-"# tippen macht daraus eine Tätigkeit" = "Wpisz #, aby zmienić we wpis zadania";
 "#%@ anlegen" = "Utwórz #%@";
 "#%@ gelöscht" = "Usunięto #%@";
 "#%@ läuft – keine Erinnerung nötig" = "Trwa #%@ – przypomnienie zbędne";
@@ -6,8 +5,6 @@
 "#label Kommentar" = "#label komentarz";
 "#label hinzufügen" = "Dodaj #label";
 "%1$@ %2$@ gelöscht" = "Usunięto %1$@ %2$@";
-"%1$@ %2$@ → Feierabend" = "%1$@ %2$@ → koniec pracy";
-"%1$@ %2$@ → Pause" = "%1$@ %2$@ → przerwa";
 "%1$@ (Zeile %2$@)" = "%1$@ (wiersz %2$@)";
 "%1$@ kopiert · %2$@ Einträge" = "Skopiowano %1$@ · wpisy: %2$@";
 "%1$@ von %2$@ Tagen haben schon Einträge." = "Dni z wpisami: %1$@ z %2$@.";
@@ -98,8 +95,6 @@
 "Keine Erinnerung nötig" = "Przypomnienie zbędne";
 "Keine Tage im Zeitraum" = "Brak dni w zakresie";
 "Kind krank" = "Chore dziecko";
-"Klick wählt Stunde oder Minute · Ziffern tippen · ⌥↑↓ ändern (Minuten in 5er-Schritten) · Pfeiltasten wechseln das Feld" = "Kliknij godzinę lub minutę · wpisz cyfry · ⌥↑↓ zmienia (minuty co 5) · strzałki zmieniają pole";
-"Kommentar" = "Komentarz";
 "Kopieren" = "Kopiuj";
 "Kopierten Tag einfügen" = "Wklej skopiowany dzień";
 "Krank" = "Choroba";
@@ -200,7 +195,6 @@
 "pause" = "przerwa";
 "urlaub" = "urlop";
 "Die Zeit dieser Labels zählt nicht zu den Stunden und BT von Tag, Woche und Wochenleiste. Abwesenheiten zählen anfangs nicht; Art und „Zählt“ lassen sich auch im Fenster „Labels“ einstellen. Ausgeschaltet zählt alles. Der Export entscheidet im Skript selbst." = "Czas tych etykiet nie wlicza się do godzin i OD dnia, tygodnia i paska tygodnia. Nieobecności początkowo się nie liczą; rodzaj i „Liczy się” można ustawić także w oknie „Etykiety”. Po wyłączeniu liczy się wszystko. Eksport decyduje o tym sam w skrypcie.";
-"Backspace auf dem # macht eine Pause (am Tagesende Feierabend)" = "Backspace na # tworzy przerwę (na końcu dnia koniec pracy)";
 "Feierabend einfügen" = "Dodaj koniec pracy";
 "Pause einfügen" = "Dodaj przerwę";
 "Unverplant einfügen" = "Dodaj bez etykiety";
@@ -300,3 +294,4 @@
 "Verlauf" = "Historia";
 "Noch keine Zeit darauf" = "Jeszcze bez czasu";
 "Monat im Kalender zeigen" = "Pokaż miesiąc w kalendarzu";
+"Zeit, #label und Kommentar in einer Zeile · „pause“ oder „feierabend“ für einen Stopp · ⌥↑↓ ändert die Zeit" = "Czas, #etykieta i komentarz w jednym wierszu · „pause” lub „feierabend” dla przerwy · ⌥↑↓ zmienia czas";

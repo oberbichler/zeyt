@@ -480,30 +480,140 @@ struct Reminder: Equatable {
     }
 }
 
-/// Arrow keys across the day as if it were lines of text: each line has some of the columns
-/// time, label, comment (a stop only the time; the input bar is the last line).
-enum LineNav {
-    enum Column: Int { case time, label, comment }
+/// An entry edited as one line of text, "09:00 #label comment": the time, then the entry's text.
+/// Everything here works on UTF-16 offsets, like the text field.
+struct EntryLine: Equatable {
+    let line: String
+    /// The time at the start as typed ("09:00", also "930" or a half-typed "9:"), "" if there is none.
+    let timeText: String
+    /// Where the entry's text starts: after the time and the spaces after it.
+    let textStart: Int
 
-    /// Where `cmd` goes from `column` of line `line`; nil if it doesn't leave the field.
-    /// ← and → step through the columns of the line; ↑ and ↓ stay in the column, or take the nearest
-    /// column before it if the other line doesn't have it. Nothing is remembered: ↑ from a time field
-    /// always lands in a time field.
-    static func move(_ cmd: FieldCommand, line: Int, column: Column, columns: [[Column]]) -> (line: Int, column: Column)? {
-        guard columns.indices.contains(line) else { return nil }
-        let here = columns[line]
-        switch cmd {
-        case .leftAtStart, .rightAtEnd:
-            guard let i = here.firstIndex(of: column) else { return nil }
-            let j = cmd == .leftAtStart ? i - 1 : i + 1
-            return here.indices.contains(j) ? (line, here[j]) : nil
-        case .up, .down:
-            let j = cmd == .up ? line - 1 : line + 1
-            guard columns.indices.contains(j), let first = columns[j].first else { return nil }
-            return (j, columns[j].last { $0.rawValue <= column.rawValue } ?? first)
-        default:
-            return nil
+    init(_ line: String) {
+        self.line = line
+        let ns = line as NSString
+        // A first word that starts with a digit is the time, also when it is none ("15:mmentar" after deleting
+        // "30 Ko" is a broken time, not a comment).
+        var i = 0
+        if ns.length > 0, let c = UnicodeScalar(ns.character(at: 0)), CharacterSet.decimalDigits.contains(c) {
+            while i < ns.length, ns.character(at: i) != 0x20 { i += 1 }
         }
+        timeText = ns.substring(to: i)
+        var j = i
+        while j < ns.length, ns.character(at: j) == 0x20 { j += 1 }
+        textStart = j
+    }
+
+    /// "09:00 #label comment"
+    static func format(_ date: Date, _ text: String) -> String {
+        Fmt.time.string(from: date) + " " + text
+    }
+
+    /// The typed time, if it is one.
+    var time: (hour: Int, minute: Int)? {
+        timeText.isEmpty ? nil : Fmt.parseTime(timeText)
+    }
+
+    /// Something typed in the time's place that is no time.
+    var badTime: Bool { !timeText.isEmpty && time == nil }
+
+    /// Text that is neither a stop nor starts with a "#label": every entry has a label (an empty line is
+    /// "unplanned" and fine).
+    var missingLabel: Bool {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty, t != "#", !isStop else { return false }
+        guard let tag = tagRange, tag.location == textStart else { return true }
+        return label.isEmpty
+    }
+
+    /// The entry's text as typed.
+    var text: String { (line as NSString).substring(from: textStart) }
+
+    /// The text to store: trimmed, the label as a tag ("#Foo Bar" → "#foo Bar"), "pause"/"feierabend" (also typed
+    /// in the app's language or as "#pause") as a stop.
+    var entryText: String {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        if let stop = Rules.stop(t.hasPrefix("#") ? String(t.dropFirst()) : t) { return stop }
+        guard let tag = tagRange else { return t }
+        let ns = line as NSString
+        let label = Rules.tag(ns.substring(with: NSRange(location: tag.location + 1, length: tag.length - 1)))
+        let before = ns.substring(with: NSRange(location: textStart, length: tag.location - textStart))
+        let after = ns.substring(from: NSMaxRange(tag))
+        return (before + (label.isEmpty ? "" : "#" + label) + after).trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: "  ", with: " ")
+    }
+
+    /// The first word starting with "#" (like `Entry.tag`, but also a lone "#" being typed).
+    var tagRange: NSRange? {
+        let ns = line as NSString
+        var i = textStart
+        while i < ns.length {
+            while i < ns.length, ns.character(at: i) == 0x20 { i += 1 }
+            let start = i
+            while i < ns.length, ns.character(at: i) != 0x20 { i += 1 }
+            if i > start, ns.character(at: start) == 0x23 { return NSRange(location: start, length: i - start) }
+        }
+        return nil
+    }
+
+    var label: String {
+        tagRange.map { Rules.tag((line as NSString).substring(with: $0)) } ?? ""
+    }
+
+    var isStop: Bool { Rules.stop(text.trimmingCharacters(in: .whitespaces)) != nil }
+
+    /// The label being typed at `caret`: inside the first "#word", after the "#". The query is what is typed so far.
+    func labelQuery(at caret: Int) -> (range: NSRange, query: String)? {
+        guard let r = tagRange, caret > r.location, caret <= NSMaxRange(r) else { return nil }
+        return (r, (line as NSString).substring(with: NSRange(location: r.location + 1, length: r.length - 1)))
+    }
+
+    /// The label replaced by `label` (or put in front of the text if there is none), with a space after it;
+    /// the caret goes behind that space.
+    func replacingLabel(with label: String) -> (line: String, caret: Int) {
+        let ns = line as NSString
+        let tag = "#" + label
+        if let r = tagRange {
+            let rest = ns.substring(from: NSMaxRange(r))
+            let after = rest.hasPrefix(" ") ? rest : " " + rest
+            let new = ns.replacingCharacters(in: r, with: tag)
+            let head = (new as NSString).substring(to: r.location + (tag as NSString).length)
+            return (head + after, (head as NSString).length + 1)
+        }
+        let head = ns.substring(to: textStart)
+        let sep = head.isEmpty || head.hasSuffix(" ") ? "" : " "
+        let new = head + sep + tag + " " + text
+        return (new, (head + sep + tag).utf16.count + 1)
+    }
+
+    /// ⌥↑/⌥↓: the hour (caret in the hour) or the minutes in steps of 5, keeping the caret. nil without a time.
+    func stepped(_ delta: Int, caret: Int) -> String? {
+        guard let t = time else { return nil }
+        let colon = (timeText as NSString).rangeOfCharacter(from: CharacterSet(charactersIn: ":.")).location
+        let inHour = colon == NSNotFound ? caret <= 2 : caret <= colon
+        var h = t.hour, m = t.minute
+        if inHour {
+            h = (h + delta + 24) % 24
+        } else {
+            let next = delta > 0 ? (m / 5 + 1) * 5 : ((m + 4) / 5 - 1) * 5
+            if next >= 60 { h = (h + 1) % 24 } else if next < 0 { h = (h + 23) % 24 }
+            m = (next + 60) % 60
+        }
+        let rest = (line as NSString).substring(from: (timeText as NSString).length)
+        return String(format: "%02d:%02d", h, m) + rest
+    }
+
+    /// Typing one letter into an empty text starts a label: "09:00 " + "a" → "09:00 #a". The new line and caret,
+    /// or nil to type normally.
+    static func autoTag(_ line: String, replacing range: NSRange, with string: String) -> (line: String, caret: Int)? {
+        guard string.count == 1, string.first!.isLetter else { return nil }
+        let new = (line as NSString).replacingCharacters(in: range, with: string)
+        let parsed = EntryLine(new)
+        // Spaces after it don't count ("1130 " + " p" after typing over a selected time).
+        guard parsed.text.trimmingCharacters(in: .whitespaces) == string, parsed.textStart == range.location else { return nil }
+        let at = parsed.textStart
+        return ((new as NSString).replacingCharacters(in: NSRange(location: at, length: 0), with: "#"),
+                at + 1 + (string as NSString).length)
     }
 }
 

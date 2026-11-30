@@ -187,6 +187,12 @@ enum RowMetrics {
     static let timeWidth: CGFloat = 56
     static let dotWidth: CGFloat = 18
     static let durationWidth: CGFloat = 40
+    /// The line's text field starts this far in (its text 2 pt further).
+    static let fieldInset: CGFloat = 3.5
+    /// Centre of the dot between time and text.
+    static let dotX: CGFloat = timeWidth + 4 + dotWidth / 2
+    /// Where the text after the time starts, from the start of the time.
+    static let textX: CGFloat = 80
 }
 
 /// 28 pt row with hover background and a hover bar for actions.

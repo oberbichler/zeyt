@@ -22,7 +22,7 @@ import AppKit
 ///     wait 300                milliseconds
 ///     snap name               one frame
 ///     frames 30 name          30 frames ~16 ms apart without an action (caret blink, animations)
-///     dump name               frames of all text fields and time fields (points, from the top left)
+///     dump name               frames of all text fields (points, from the top left)
 ///     appearance light|dark
 ///     notifications on|off    pretend zeyt may (not) post notifications (hides the banner)
 ///     quit
@@ -250,7 +250,7 @@ final class UITestScript {
     private func dump(_ name: String) {
         var lines: [String] = ["== \(name)"]
         func walk(_ v: NSView) {
-            if v is NSTextField || v is TimeSegmentView {
+            if v is NSTextField {
                 let r = v.convert(v.bounds, to: view)
                 let top = view.isFlipped ? r.minY : view.bounds.height - r.maxY
                 func describe(_ a: NSAttributedString?) -> String {
@@ -265,7 +265,7 @@ final class UITestScript {
                         s += " editor ph \(describe(editor.value(forKey: "placeholderAttributedString") as? NSAttributedString))"
                     }
                     return s
-                } ?? "time"
+                } ?? "-"
                 lines.append(String(format: "x %6.1f…%6.1f  y %6.1f h %4.1f  ", r.minX, r.maxX, top, r.height) + text)
             }
             v.subviews.forEach(walk)
@@ -278,9 +278,6 @@ final class UITestScript {
         let r = window?.firstResponder
         if let tv = r as? NSTextView, let f = tv.delegate as? NSTextField {
             return "text '\(f.stringValue)' sel \(tv.selectedRange().location)+\(tv.selectedRange().length)"
-        }
-        if let t = r as? TimeSegmentView {
-            return "time \(t.hour.map { String($0) } ?? "-"):\(t.minute.map { String($0) } ?? "-") \(t.selected.map { "\($0)" } ?? "-")"
         }
         return r.map { "\(type(of: $0))" } ?? "none"
     }

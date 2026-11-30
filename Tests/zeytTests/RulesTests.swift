@@ -326,31 +326,80 @@ struct MigrationTests {
     }
 }
 
-struct LineNavTests {
-    // task with comment, pause (time only), task without comment, input bar
-    let lines: [[LineNav.Column]] = [[.time, .label, .comment], [.time], [.time, .label], [.time, .label, .comment]]
-
-    @Test func leftAndRightStayInTheLine() {
-        #expect(LineNav.move(.leftAtStart, line: 0, column: .comment, columns: lines)! == (0, .label))
-        #expect(LineNav.move(.leftAtStart, line: 0, column: .label, columns: lines)! == (0, .time))
-        #expect(LineNav.move(.leftAtStart, line: 0, column: .time, columns: lines) == nil)
-        #expect(LineNav.move(.rightAtEnd, line: 0, column: .time, columns: lines)! == (0, .label))
-        #expect(LineNav.move(.rightAtEnd, line: 0, column: .comment, columns: lines) == nil)
-        #expect(LineNav.move(.rightAtEnd, line: 1, column: .time, columns: lines) == nil)
+struct EntryLineTests {
+    @Test func splitsTimeAndText() {
+        let l = EntryLine("09:00 #alpha Code-Review")
+        #expect(l.timeText == "09:00" && l.time! == (9, 0))
+        #expect(l.text == "#alpha Code-Review" && l.textStart == 6)
+        #expect(l.label == "alpha" && l.tagRange == NSRange(location: 6, length: 6))
+        #expect(l.entryText == "#alpha Code-Review")
+        // Half typed, other forms, no time at all.
+        #expect(EntryLine("9: #a").timeText == "9:" && EntryLine("9: #a").time == nil)
+        #expect(EntryLine("930  Daily").time! == (9, 30) && EntryLine("930  Daily").text == "Daily")
+        // A first word starting with a digit is the time, a broken one too.
+        #expect(EntryLine("3x Tickets").timeText == "3x" && EntryLine("3x Tickets").badTime)
+        #expect(EntryLine("15:mmentar").timeText == "15:mmentar" && EntryLine("15:mmentar").text == "")
+        #expect(EntryLine("15:mmentar").badTime && !EntryLine("15:30 x").badTime && !EntryLine("#a").badTime)
+        #expect(EntryLine("#beta").timeText == "" && EntryLine("#beta").label == "beta")
+        #expect(EntryLine("09:00").text == "" && EntryLine("").text == "")
+        // The tag need not come first, like in the log.
+        #expect(EntryLine("10:00 Daily #team").label == "team")
     }
 
-    @Test func upAndDownKeepTheColumn() {
-        // comment → pause has only the time; the row without comment gets the label
-        #expect(LineNav.move(.down, line: 0, column: .comment, columns: lines)! == (1, .time))
-        #expect(LineNav.move(.up, line: 3, column: .comment, columns: lines)! == (2, .label))
-        // from a time field ↑/↓ always land in a time field, also after passing a pause
-        #expect(LineNav.move(.down, line: 1, column: .time, columns: lines)! == (2, .time))
-        #expect(LineNav.move(.up, line: 1, column: .time, columns: lines)! == (0, .time))
-        #expect(LineNav.move(.up, line: 2, column: .label, columns: lines)! == (1, .time))
-        #expect(LineNav.move(.up, line: 0, column: .label, columns: lines) == nil)
-        #expect(LineNav.move(.down, line: 3, column: .time, columns: lines) == nil)
-        #expect(LineNav.move(.up, line: 3, column: .time, columns: lines)! == (2, .time))
-        #expect(LineNav.move(.enter, line: 0, column: .label, columns: lines) == nil)
+    @Test func entryTextNormalizesLabelAndStops() {
+        #expect(EntryLine("09:00 #Foo-Bar  Sync ").entryText == "#foo-bar Sync")
+        #expect(EntryLine("09:00 Pause").entryText == "pause")
+        #expect(EntryLine("09:00 #feierabend").entryText == "feierabend")
+        #expect(EntryLine("09:00 #").entryText == "")
+        #expect(EntryLine("09:00 Daily").entryText == "Daily")
+        #expect(EntryLine("12:00 pause").isStop && !EntryLine("12:00 #pausen").isStop)
+    }
+
+    @Test func labelAtTheCaret() {
+        let l = EntryLine("09:00 #alp Review")
+        #expect(l.labelQuery(at: 10)! == (NSRange(location: 6, length: 4), "alp"))
+        #expect(l.labelQuery(at: 7)!.query == "alp")
+        #expect(l.labelQuery(at: 6) == nil)    // before the "#"
+        #expect(l.labelQuery(at: 12) == nil)   // in the comment
+        #expect(EntryLine("09:00 #").labelQuery(at: 7)!.query == "")
+    }
+
+    @Test func replacingTheLabel() {
+        #expect(EntryLine("09:00 #alp").replacingLabel(with: "alpha") == ("09:00 #alpha ", 13))
+        #expect(EntryLine("09:00 #alp Review").replacingLabel(with: "alpha") == ("09:00 #alpha Review", 13))
+        #expect(EntryLine("09:00 Daily").replacingLabel(with: "team") == ("09:00 #team Daily", 12))
+        #expect(EntryLine("09:00 ").replacingLabel(with: "team") == ("09:00 #team ", 12))
+    }
+
+    @Test func steppingTheTime() {
+        #expect(EntryLine("09:03 #a").stepped(1, caret: 4) == "09:05 #a")
+        #expect(EntryLine("09:03 #a").stepped(-1, caret: 4) == "09:00 #a")
+        #expect(EntryLine("09:55 #a").stepped(1, caret: 5) == "10:00 #a")
+        #expect(EntryLine("09:00 #a").stepped(-1, caret: 1) == "08:00 #a")
+        #expect(EntryLine("00:00 #a").stepped(-1, caret: 0) == "23:00 #a")
+        #expect(EntryLine("#a").stepped(1, caret: 0) == nil)
+    }
+
+    @Test func aLetterIntoAnEmptyTextStartsALabel() {
+        #expect(EntryLine.autoTag("09:00 ", replacing: NSRange(location: 6, length: 0), with: "a")! == ("09:00 #a", 8))
+        // Typed over the whole text of a stop.
+        #expect(EntryLine.autoTag("12:00 pause", replacing: NSRange(location: 6, length: 5), with: "b")! == ("12:00 #b", 8))
+        #expect(EntryLine.autoTag("09:00 #", replacing: NSRange(location: 7, length: 0), with: "a") == nil)
+    }
+
+    @Test func everyEntryHasALabel() {
+        for ok in ["09:00 ", "09:00 #", "09:00 #a", "09:00 #a Sync", "09:00 pause", "09:00 #pause", "#a x"] {
+            #expect(!EntryLine(ok).missingLabel, "\(ok)")
+        }
+        for bad in ["09:00 Daily", "15:30 15:m", "09:00 Daily #a", "09:00 # Sync"] {
+            #expect(EntryLine(bad).missingLabel, "\(bad)")
+        }
+        #expect(EntryLine.autoTag("09:00 Daily", replacing: NSRange(location: 11, length: 0), with: "x") == nil)
+        #expect(EntryLine.autoTag("09:00 ", replacing: NSRange(location: 6, length: 0), with: "3") == nil)
+        #expect(EntryLine.autoTag("09:00", replacing: NSRange(location: 5, length: 0), with: "a") == nil)   // "09:00a"
+        // A space was left behind the caret.
+        #expect(EntryLine.autoTag("1130  ", replacing: NSRange(location: 5, length: 0), with: "p")! == ("1130 #p ", 7))
+        #expect(EntryLine.autoTag("09:00 Daily", replacing: NSRange(location: 6, length: 0), with: "x") == nil)
     }
 }
 
