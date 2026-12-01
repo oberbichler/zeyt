@@ -301,3 +301,7 @@
 "Kompakt – spart Tokens" = "Compact – saves tokens";
 "Einzeln – jede Funktion ein Tool" = "Separate – one tool per function";
 "Kompakt: zwei Tools, die Anleitung holt der Agent erst bei Bedarf. Einzeln: alle Tools mit Beschreibung, kostet in jeder Sitzung mehr Tokens. Gilt ab der nächsten Sitzung des Agents." = "Compact: two tools, the agent fetches the guide only when needed. Separate: every tool with its description, costs more tokens in every session. Applies from the agent's next session.";
+
+"Um %@ beginnt schon ein Eintrag" = "An entry already starts at %@";
+"Davor läuft nichts, das Pause oder Feierabend beenden könnte" = "Nothing runs before this for a break or end of day to end";
+"Das läuft schon seit %@" = "That has been running since %@";

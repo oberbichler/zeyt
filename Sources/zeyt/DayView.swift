@@ -474,7 +474,13 @@ struct DayView: View {
 
     private func rowLine(_ e: Entry) -> String {
         if let rowEdit, rowEdit.id == e.id { return rowEdit.line }
-        return EntryLine.format(e.date, e.text)
+        // A stop in the app's language ("done"); which one it is follows from its place (`Rules.namingStops`).
+        return EntryLine.format(e.date, e.isStop ? L(e.text).lowercased() : e.text)
+    }
+
+    /// The edit changes `e`: another time or text; any stop typed over a stop is the same stop.
+    private func changes(_ e: Entry, date: Date, text: String) -> Bool {
+        date != e.date || (text != e.text && !(e.isStop && Rules.stop(text) != nil))
     }
 
     private func line(_ key: Key, _ ctx: Ctx) -> String {
@@ -529,7 +535,30 @@ struct DayView: View {
         var date = e.date
         if let t = p.time { date = Calendar.current.date(bySettingHour: t.hour, minute: t.minute, second: 0, of: e.date)! }
         let text = p.entryText
-        if date != e.date || text != e.text { store.update(Entry(id: id, date: date, text: text)) }
+        guard changes(e, date: date, text: text) else { return }
+        if let problem = rowProblem(e, edit.line) { return showToast(problem) }
+        store.update(Entry(id: id, date: date, text: text))
+    }
+
+    /// Why the edited row `line` can't replace `e` (nil if it can or is unchanged).
+    private func rowProblem(_ e: Entry, _ line: String) -> String? {
+        let p = EntryLine(line)
+        guard let t = p.time else { return nil }
+        let date = Calendar.current.date(bySettingHour: t.hour, minute: t.minute, second: 0, of: e.date)!
+        let text = p.entryText
+        guard changes(e, date: date, text: text) else { return nil }
+        return placementProblem(text, at: date, except: e.id)
+    }
+
+    /// Why an entry `text` can't start at `date` among the day's entries (without `except`), as a message.
+    private func placementProblem(_ text: String, at date: Date, except: UUID? = nil) -> String? {
+        let others = store.entries(on: date).filter { $0.id != except }
+        switch Rules.placement(text, at: date, among: others) {
+        case nil: return nil
+        case .sameMinute(let d): return L("Um %@ beginnt schon ein Eintrag", Fmt.time.string(from: d))
+        case .nothingRunning: return L("Davor läuft nichts, das Pause oder Feierabend beenden könnte")
+        case .alreadyRunning(let d): return L("Das läuft schon seit %@", Fmt.time.string(from: d))
+        }
     }
 
     /// Grey text after the line: the rest of the selected label, or what an empty line means.
@@ -681,6 +710,12 @@ struct DayView: View {
             NSSound.beep()
             return true
         }
+        if [.enter, .newLineBelow, .up, .down, .tab, .backtab].contains(cmd), let edit = rowEdit, edit.id == e.id,
+           let problem = rowProblem(e, edit.line) {
+            NSSound.beep()
+            showToast(problem)
+            return true
+        }
         switch cmd {
         case .enter:
             endEditing()
@@ -754,12 +789,15 @@ struct DayView: View {
         if p.badTime || p.missingLabel { return NSSound.beep() }
         var date = ctx.draftDate
         if let t = p.time { date = Calendar.current.date(bySettingHour: t.hour, minute: t.minute, second: 0, of: day)! }
-        let text = p.entryText
+        var text = p.entryText
         if viaEnter, text.isEmpty, let r = Rules.resume(ctx.entries, at: date, now: ctx.now) {
-            store.add(date: date, text: Entry.compose(label: r.label, description: r.title), dedupe: false)
-        } else {
-            store.add(date: date, text: text, dedupe: false)
+            text = Entry.compose(label: r.label, description: r.title)
         }
+        if let problem = placementProblem(EntryStore.clean(text), at: date) {
+            NSSound.beep()
+            return showToast(problem)
+        }
+        store.add(date: date, text: text, dedupe: false)
         draftText = ""
         resetDraftTime()
         ac = nil

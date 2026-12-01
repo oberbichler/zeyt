@@ -192,6 +192,7 @@ final class AgentAPI: ObservableObject {
         if let existing = entry(withID: Self.idFormatter.string(from: date)) {
             return occupied(existing)
         }
+        if let problem = placementProblem(text, at: date) { return problem }
         let knownBefore = Set(store.labels)
         guard let entry = store.add(date: date, text: text) else {
             return .json(["ok": true, "note": "same activity is already running, nothing added"])
@@ -214,9 +215,25 @@ final class AgentAPI: ObservableObject {
         }
         let text = Self.text(from: body, base: entry)
         if let problem = Self.labelProblem(text) { return problem }
+        if date != entry.date || EntryStore.clean(text) != entry.text,
+           let problem = placementProblem(text, at: date, except: entry) { return problem }
         let updated = Entry(id: entry.id, date: date, text: text)
         store.update(updated)
         return .json(json(updated))
+    }
+
+    /// 400/409 if an entry `text` can't start at `date` (see `Rules.placement`).
+    private func placementProblem(_ text: String, at date: Date, except: Entry? = nil) -> HTTPResponse? {
+        let clean = EntryStore.clean(text)
+        let others = store.entries(on: date).filter { $0.id != except?.id }
+        switch Rules.placement(clean, at: date, among: others) {
+        case .sameMinute(let d): return others.first { $0.date == d }.map(occupied)
+        case .nothingRunning:
+            return .error("nothing runs before \(Fmt.time.string(from: date)) on that day that a pause or feierabend could end (two stops in a row)", status: 400)
+        case .alreadyRunning, nil:
+            // A repeat of what runs is ignored by add (and harmless as an edit).
+            return nil
+        }
     }
 
     private func occupied(_ entry: Entry) -> HTTPResponse {
@@ -393,6 +410,18 @@ final class AgentAPI: ObservableObject {
         }
         let minutes = items.map { $0.hour * 60 + $0.minute }
         guard Set(minutes).count == minutes.count else { return .error("two lines start at the same minute", status: 400) }
+        // Stops that end nothing, checked against the day as it will be (with append, the entries already there).
+        let cal = Calendar.current
+        let new = items.map { Entry(date: cal.date(bySettingHour: $0.hour, minute: $0.minute, second: 0, of: day)!,
+                                    text: EntryStore.clean($0.text)) }
+        let kept = body["mode"] as? String == "append" ? store.entries(on: day) : []
+        let pointless = new.filter { e in
+            Rules.placement(e.text, at: e.date, among: kept + new.filter { $0.id != e.id }) == .nothingRunning
+        }.map { Fmt.time.string(from: $0.date) + " " + $0.text }
+        guard pointless.isEmpty else {
+            return .json(["error": "a pause or feierabend needs an activity before it on the day (two stops in a row end nothing)",
+                          "lines": pointless], status: 400)
+        }
         return paste(items, on: [day], mode: body["mode"])
     }
 

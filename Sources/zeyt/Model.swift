@@ -28,6 +28,41 @@ enum Rules {
         return nil
     }
 
+    /// Pause and end of day are the same thing, a stop; only its place tells them apart. The stored word follows
+    /// it: "feierabend" for a day's last entry, "pause" for every other stop. `entries` sorted by date.
+    static func namingStops(_ entries: [Entry]) -> [Entry] {
+        let cal = Calendar.current
+        return entries.enumerated().map { i, e in
+            guard e.isStop else { return e }
+            let last = i + 1 == entries.count || !cal.isDate(entries[i + 1].date, inSameDayAs: e.date)
+            let word = last ? "feierabend" : "pause"
+            return e.text == word ? e : Entry(id: e.id, date: e.date, text: word)
+        }
+    }
+
+    /// Why an entry with the stored `text` can't start at `date`: its day's `others` (without the entry being
+    /// edited) already have one at that minute, a stop has no task before it to end (nothing ran since the
+    /// start of the day or the last stop: a second "feierabend"), or the same activity already runs.
+    enum Placement: Equatable {
+        case sameMinute(Date)
+        case nothingRunning
+        case alreadyRunning(Date)
+    }
+
+    static func placement(_ text: String, at date: Date, among others: [Entry]) -> Placement? {
+        let cal = Calendar.current
+        let day = others.filter { cal.isDate($0.date, inSameDayAs: date) }.sorted { $0.date < $1.date }
+        if let same = day.first(where: { cal.isDate($0.date, equalTo: date, toGranularity: .minute) }) {
+            return .sameMinute(same.date)
+        }
+        let before = day.last { $0.date < date }
+        if stop(text) != nil {
+            return before == nil || before!.isStop ? .nothingRunning : nil
+        }
+        if let before, before.text == text { return .alreadyRunning(before.date) }
+        return nil
+    }
+
     /// Splits pasted or typed "label comment" at the first whitespace.
     static func splitLabel(_ raw: String) -> (label: String, comment: String)? {
         var v = Substring(raw)
@@ -651,8 +686,8 @@ struct EntryLine: Equatable {
     }
 }
 
-/// What a row is. Stops are stored as "pause"/"feierabend", but the kind is derived:
-/// the last entry of a day is the end of day, every other stop is a break.
+/// What a row is. A stop is a break or, as the last entry of a day, the end of day (stored as "pause"/
+/// "feierabend" to match, see `Rules.namingStops`).
 enum Kind { case task, pause, end }
 
 /// An entry together with its derived kind and end.

@@ -512,3 +512,43 @@ struct UncountedLabelsTests {
         #expect(Block.worked(blocks, uncounted: ["urlaub"]) == 6.4 * 3600)
     }
 }
+
+@Suite struct PlacementTests {
+    private func at(_ h: Int, _ m: Int = 0) -> Date {
+        Calendar.current.date(bySettingHour: h, minute: m, second: 0, of: Date(timeIntervalSince1970: 1_790_000_000))!
+    }
+
+    @Test func stopsNeedSomethingToEnd() {
+        let day = [Entry(date: at(8), text: "#alpha"), Entry(date: at(12), text: "pause"), Entry(date: at(17), text: "feierabend")]
+        #expect(Rules.placement("feierabend", at: at(18), among: day) == .nothingRunning)
+        #expect(Rules.placement("pause", at: at(12, 30), among: day) == .nothingRunning)
+        #expect(Rules.placement("pause", at: at(7), among: day) == .nothingRunning)
+        #expect(Rules.placement("pause", at: at(10), among: day) == nil)
+        // Another day's entries don't count.
+        let yesterday = Entry(date: at(9).addingTimeInterval(-86_400), text: "#alpha")
+        #expect(Rules.placement("pause", at: at(7), among: [yesterday]) == .nothingRunning)
+    }
+
+    @Test func sameMinuteAndRepeats() {
+        let day = [Entry(date: at(8), text: "#alpha"), Entry(date: at(10), text: "")]
+        #expect(Rules.placement("#beta", at: at(8), among: day) == .sameMinute(at(8)))
+        #expect(Rules.placement("#alpha", at: at(9), among: day) == .alreadyRunning(at(8)))
+        #expect(Rules.placement("", at: at(11), among: day) == .alreadyRunning(at(10)))
+        #expect(Rules.placement("#alpha other", at: at(9), among: day) == nil)
+        #expect(Rules.placement("#beta", at: at(13), among: day) == nil)
+    }
+}
+
+@Suite struct StopNamingTests {
+    @Test func aStopIsNamedByItsPlace() {
+        let d = Date(timeIntervalSince1970: 1_790_000_000)
+        let cal = Calendar.current
+        func at(_ h: Int, _ day: Int = 0) -> Date {
+            cal.date(byAdding: .day, value: day, to: cal.date(bySettingHour: h, minute: 0, second: 0, of: d)!)!
+        }
+        let entries = [Entry(date: at(8), text: "#a"), Entry(date: at(12), text: "feierabend"), Entry(date: at(13), text: "#b"),
+                       Entry(date: at(17), text: "pause"), Entry(date: at(8, 1), text: "#c"), Entry(date: at(9, 1), text: "feierabend")]
+        #expect(Rules.namingStops(entries).map(\.text) == ["#a", "pause", "#b", "feierabend", "#c", "feierabend"])
+        #expect(Rules.namingStops(entries).map(\.id) == entries.map(\.id))
+    }
+}

@@ -198,7 +198,7 @@ enum AgentAPITestsDay {
         #expect(!tool("zeyt_write", ["op": "add_entry", "args": ["date": "2026-11-09", "time": "08:00", "text": "#alpha Sync"]]).isError)
         #expect(!tool("zeyt_write", ["op": "add_entry", "date": "2026-11-09", "time": "12:00", "text": "pause"]).isError)
         let text = tool("zeyt_read", ["what": "entries", "from": "2026-11-09", "format": "text"])
-        #expect(text.text == "2026-11-09\n08:00 #alpha Sync\n12:00 pause")
+        #expect(text.text == "2026-11-09\n08:00 #alpha Sync\n12:00 feierabend")
         // JSON answers without indentation.
         #expect(!tool("zeyt_read", ["what": "summary", "date": "2026-11-09"]).text.contains("\n"))
         #expect(tool("zeyt_read", ["what": "nope"]).text.contains("what must be one of: help, entries"))
@@ -231,6 +231,20 @@ enum AgentAPITestsDay {
         #expect(tool("get_history", ["label": "nope"]).isError)
     }
 
+    @Test func stopsNeedSomethingToEnd() {
+        #expect(tool("add_entry", ["date": "2026-11-09", "time": "07:00", "text": "feierabend"]).isError)
+        #expect(!tool("add_entry", ["date": "2026-11-09", "time": "08:00", "text": "#alpha"]).isError)
+        #expect(!tool("add_entry", ["date": "2026-11-09", "time": "17:00", "text": "feierabend"]).isError)
+        #expect(tool("add_entry", ["date": "2026-11-09", "time": "18:00", "text": "feierabend"]).isError)
+        #expect(tool("add_entry", ["date": "2026-11-09", "time": "18:00", "text": "pause"]).isError)
+        #expect(tool("update_entry", ["id": "2026-11-09T08:00", "text": "pause"]).isError)
+        let day = tool("write_day", ["date": "2026-11-10", "text": "08:00 #alpha\n12:00 pause\n13:00 feierabend"])
+        #expect(day.isError && day.text.contains("13:00 feierabend"))
+        #expect(store.entries(on: AgentAPITestsDay.parse("2026-11-10")).isEmpty)
+        #expect(tool("write_day", ["date": "2026-11-09", "text": "19:00 pause", "mode": "append"]).isError)
+        #expect(store.entries.map(\.text) == ["#alpha", "feierabend"])
+    }
+
     @Test func everyEntryNeedsALabel() {
         #expect(tool("add_entry", ["date": "2026-11-09", "time": "08:00", "description": "Daily"]).text.contains("needs a label"))
         #expect(tool("add_entry", ["date": "2026-11-09", "time": "08:00", "text": "Daily"]).isError)
@@ -239,7 +253,7 @@ enum AgentAPITestsDay {
         #expect(!tool("add_entry", ["date": "2026-11-09", "time": "12:00", "text": "pause"]).isError)
         #expect(tool("update_entry", ["id": "2026-11-09T08:00", "label": ""]).isError)
         #expect(!tool("update_entry", ["id": "2026-11-09T08:00", "description": "Sync"]).isError)
-        #expect(store.entries.map(\.text) == ["#alpha Sync", "pause"])
+        #expect(store.entries.map(\.text) == ["#alpha Sync", "feierabend"])
     }
 
     @Test func setupCommandsUseTheExecutable() {

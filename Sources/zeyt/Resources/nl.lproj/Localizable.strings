@@ -301,3 +301,7 @@
 "Kompakt – spart Tokens" = "Compact – bespaart tokens";
 "Einzeln – jede Funktion ein Tool" = "Apart – één tool per functie";
 "Kompakt: zwei Tools, die Anleitung holt der Agent erst bei Bedarf. Einzeln: alle Tools mit Beschreibung, kostet in jeder Sitzung mehr Tokens. Gilt ab der nächsten Sitzung des Agents." = "Compact: twee tools, de agent haalt de handleiding pas op als dat nodig is. Apart: elke tool met beschrijving, kost in elke sessie meer tokens. Geldt vanaf de volgende sessie van de agent.";
+
+"Um %@ beginnt schon ein Eintrag" = "Om %@ begint al een invoer";
+"Davor läuft nichts, das Pause oder Feierabend beenden könnte" = "Daarvoor loopt niets dat een pauze of einde werkdag kan beëindigen";
+"Das läuft schon seit %@" = "Dat loopt al sinds %@";

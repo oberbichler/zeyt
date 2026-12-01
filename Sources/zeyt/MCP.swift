@@ -439,9 +439,11 @@ enum AgentDocs {
         - Alle Zeiten sind lokale Zeit des Macs, jetzt: \(today). Wochen laufen Montag bis Sonntag (ISO-KW).
         \(userPart)
         Modell: Ein Eintrag markiert den START einer Tätigkeit; er läuft bis zum nächsten Eintrag. Pro Minute gibt es
-        höchstens einen Eintrag. Text-Format wie zeyt: "#label Beschreibung". Sonderfälle: Text "pause" (zählt nicht als
-        Arbeitszeit) und "feierabend" (beendet den Tag). Beides sind Stopps; der letzte Stopp des Tages ist Feierabend,
-        jeder andere eine Pause. Jeder andere Eintrag beginnt mit einem Label (wie in zeyt; ohne Label: Fehler).
+        höchstens einen Eintrag. Text-Format wie zeyt: "#label Beschreibung". Sonderfall Stopp: Text "pause" oder
+        "feierabend" (gleichwertig, zählt nicht als Arbeitszeit). zeyt benennt ihn nach seiner Lage: als letzter Eintrag
+        des Tages "feierabend", sonst "pause". Ein Stopp beendet eine laufende Tätigkeit: zwei Stopps hintereinander oder
+        einer als erster Eintrag des Tages sind ein Fehler. Jeder andere Eintrag beginnt mit einem Label (wie in zeyt;
+        ohne Label: Fehler).
         1 BT (Bruttotag) = 8 h. Eine laufende Tätigkeit zählt bis jetzt mit. Ein Eintrag in der Zukunft gilt als geplant:
         die Tätigkeit davor zählt bis zu ihm (running ist dann false).
         Labels: Kleinbuchstaben, Leerzeichen werden zu "-". Ein noch unbekanntes Label wird beim Eintragen angelegt;

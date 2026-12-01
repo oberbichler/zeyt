@@ -301,3 +301,7 @@
 "Kompakt – spart Tokens" = "Compatto – risparmia token";
 "Einzeln – jede Funktion ein Tool" = "Separati – uno strumento per funzione";
 "Kompakt: zwei Tools, die Anleitung holt der Agent erst bei Bedarf. Einzeln: alle Tools mit Beschreibung, kostet in jeder Sitzung mehr Tokens. Gilt ab der nächsten Sitzung des Agents." = "Compatto: due strumenti, l’agente recupera la guida solo quando serve. Separati: ogni strumento con la sua descrizione, costa più token in ogni sessione. Vale dalla prossima sessione dell’agente.";
+
+"Um %@ beginnt schon ein Eintrag" = "Alle %@ inizia già una voce";
+"Davor läuft nichts, das Pause oder Feierabend beenden könnte" = "Prima non è in corso nulla che una pausa o la fine giornata possa terminare";
+"Das läuft schon seit %@" = "È già in corso dalle %@";
