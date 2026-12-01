@@ -301,3 +301,7 @@
 "Kompakt – spart Tokens" = "Compacto – poupa tokens";
 "Einzeln – jede Funktion ein Tool" = "Separadas – uma ferramenta por função";
 "Kompakt: zwei Tools, die Anleitung holt der Agent erst bei Bedarf. Einzeln: alle Tools mit Beschreibung, kostet in jeder Sitzung mehr Tokens. Gilt ab der nächsten Sitzung des Agents." = "Compacto: duas ferramentas, o agente só obtém o guia quando precisa. Separadas: cada ferramenta com a sua descrição, custa mais tokens em cada sessão. Aplica-se a partir da próxima sessão do agente.";
+
+"Um %@ beginnt schon ein Eintrag" = "Já começa uma entrada às %@";
+"Davor läuft nichts, das Pause oder Feierabend beenden könnte" = "Antes não há nada em curso que uma pausa ou o fim do dia possa terminar";
+"Das läuft schon seit %@" = "Isso já está em curso desde as %@";

@@ -301,3 +301,7 @@
 "Kompakt – spart Tokens" = "Kompaktowo – oszczędza tokeny";
 "Einzeln – jede Funktion ein Tool" = "Osobno – jedno narzędzie na funkcję";
 "Kompakt: zwei Tools, die Anleitung holt der Agent erst bei Bedarf. Einzeln: alle Tools mit Beschreibung, kostet in jeder Sitzung mehr Tokens. Gilt ab der nächsten Sitzung des Agents." = "Kompaktowo: dwa narzędzia, agent pobiera instrukcję dopiero w razie potrzeby. Osobno: każde narzędzie z opisem, w każdej sesji kosztuje więcej tokenów. Obowiązuje od następnej sesji agenta.";
+
+"Um %@ beginnt schon ein Eintrag" = "O %@ zaczyna się już wpis";
+"Davor läuft nichts, das Pause oder Feierabend beenden könnte" = "Wcześniej nic nie trwa, co mogłaby zakończyć przerwa lub koniec dnia";
+"Das läuft schon seit %@" = "To trwa już od %@";

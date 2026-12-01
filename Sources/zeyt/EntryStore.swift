@@ -206,9 +206,12 @@ final class EntryStore: ObservableObject {
             return Entry(date: date, text: text)
         }
         .sorted { $0.date < $1.date }
+        entries = Rules.namingStops(entries)
     }
 
     private func save() {
+        let named = Rules.namingStops(entries)
+        if named != entries { entries = named }
         var out = "Zeit,Tätigkeit\n"
         for e in entries {
             out += "\(formatter.string(from: e.date)),\"\(e.text.replacingOccurrences(of: "\"", with: "\"\""))\"\n"
@@ -509,7 +512,7 @@ final class EntryStore: ObservableObject {
         save()
     }
 
-    private static func clean(_ text: String) -> String {
+    static func clean(_ text: String) -> String {
         let t = text.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
         return Rules.stop(t) ?? t
     }
