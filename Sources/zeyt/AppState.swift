@@ -108,7 +108,8 @@ final class AppState: ObservableObject {
     var openSettings: () -> Void = {}
     var export: (Date) -> Void = { _ in }
     /// Switches the agent API on and returns the connection prompt.
-    var agentPrompt: () -> String = { "" }
+    /// Switches agent access on and shows how to connect (settings, tab Agent).
+    var connectAgent: () -> Void = {}
 
     private static func loadReminder() -> Reminder {
         let d = UserDefaults.standard

@@ -44,10 +44,15 @@ zeyt sends a notification asking what you are working on.
   clipboard.
 - **Export**: your own JavaScript turns a month into JSON, CSV, TSV or text. Templates for Chronos
   and CSV are included.
-- **Agent API**: a local REST API lets AI agents such as Claude Code read and edit entries, rename
-  labels, read the month's figures and the detected presence, answer suggestions, change reminder and
-  presence settings and run the export. “Copy Prompt for Agent” in the gear menu copies a ready-made
-  prompt; your own instructions for the agent go in the settings.
+- **Agents (MCP)**: AI agents such as Claude Code, VS Code/Copilot or Copilot CLI connect through MCP
+  (`zeyt --mcp`) and can read and edit entries (also a whole day as text), rename labels, read the
+  figures, a label's history and the detected presence, answer suggestions, change reminder and presence
+  settings and run the export. By default zeyt offers just two tools (`zeyt_read`, `zeyt_write`) and a
+  short description, so an agent spends few tokens until it books time; the full guide comes on demand.
+  The settings can list every function as its own tool instead.
+  “Connect Agent…” in the gear menu shows the one-line setup, e.g.
+  `claude mcp add --scope user zeyt -- "/Applications/zeyt.app/Contents/MacOS/zeyt" --mcp`; zeyt starts
+  by itself when the agent needs it. Your own instructions for the agent go in the settings.
 - **Local data**: a plain CSV file you can edit by hand.
 
 <table>
@@ -98,9 +103,10 @@ Everything stays local in `~/Library/Application Support/zeyt`: `log.csv` (one l
 the last 60 days; delete it any time in the settings).
 
 The export (Settings → Export) calls `transform(input)` with every day of a month and returns
-`json(…)`, `csv(…)`, `tsv(…)` or `text(…)`; the templates document the structure of `input`. The
-agent API listens on `http://127.0.0.1:7239` and needs the token from the settings; `GET /` lists
-all endpoints.
+`json(…)`, `csv(…)`, `tsv(…)` or `text(…)`; the templates document the structure of `input`. Agents
+use MCP: `zeyt --mcp` (stdio) forwards tool calls to `POST http://127.0.0.1:7239/mcp` (streamable HTTP,
+also usable directly). The same port has a REST API for your own scripts; both need the token from the
+settings (`zeyt --mcp` reads it itself), and `GET /` lists all endpoints.
 
 ## Development
 

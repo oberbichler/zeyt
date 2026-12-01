@@ -39,7 +39,9 @@ täglich und lässt Änderungen und Fixes über Claude machen.
 ## Die laufende App prüfen
 
 - Agent-API: `curl -s -H "Authorization: Bearer $(defaults read xyz.oberbichler.zeyt agentToken)" http://127.0.0.1:7239/api/summary`
-  (`GET /` listet alle Endpunkte). Nur lesend benutzen, solange der Nutzer nichts anderes sagt.
+  (`GET /` listet alle Endpunkte). Agents verbinden sich per MCP: `~/Applications/zeyt.app/Contents/MacOS/zeyt --mcp`
+  (stdio, JSON-RPC zeilenweise auf stdin), leitet Tool-Aufrufe an `POST /mcp` weiter und startet die App bei Bedarf.
+  Nur lesend benutzen, solange der Nutzer nichts anderes sagt.
 - Abstürze: `~/Library/Logs/DiagnosticReports/zeyt-*.ips`.
 - Es läuft immer nur eine Instanz (`LSMultipleInstancesProhibited`). Eine Testinstanz mit
   `open -W --env ZEYT_DATA_DIR=… build/zeyt.app` startet nur, wenn vorher `pkill -x zeyt` lief;
@@ -80,7 +82,8 @@ täglich und lässt Änderungen und Fixes über Claude machen.
 | `ExportScript.swift`, `Export.swift` | Export per JavaScript (JavaScriptCore), Vorlagen Chronos und CSV |
 | `Notifier.swift` | Erinnerung und Vorschläge als macOS-Mitteilung mit Aktionen (Regel: `Reminder` in `Model.swift`) |
 | `PresenceTracker.swift` | Anwesenheit (Eingaben, Sperre, Ruhezustand, Mikrofon) → `activity.csv`; Regeln `Presence`, `Proposal` (Beginn, Pause, Feierabend) in `Model.swift` |
-| `AgentAPI.swift`, `HTTPServer.swift` | REST-API auf 127.0.0.1:7239 mit Token; die Anleitung unter `GET /` ist zugleich der Prompt-Inhalt für Agents (Regeln, Hinweise des Nutzers aus den Einstellungen). Neue Funktionen der App dort als Endpunkt und in der Anleitung nachziehen, Tests in `AgentAPITests` |
+| `AgentAPI.swift`, `HTTPServer.swift` | REST-API auf 127.0.0.1:7239 mit Token, Anleitung unter `GET /`, dazu `POST /mcp` (MCP über HTTP). Neue Funktionen der App dort als Endpunkt und in der Anleitung nachziehen, Tests in `AgentAPITests` |
+| `MCP.swift` | MCP für Agents: je Tool ein REST-Endpunkt (`MCP.tools`). Standard ist `ToolSet.compact`: nur `zeyt_read`/`zeyt_write` und eine kurze Server-Beschreibung (wenig Tokens), die Anleitung (`MCP.guide`: `AgentDocs.rules`, Hinweise des Nutzers, alle Tools) per `zeyt_read {"what":"help"}`; `full` (Einstellung) listet jedes Tool einzeln. `MCPBridge` für `zeyt --mcp` (stdio, startet die App). Neue Endpunkte auch als Tool eintragen (landen automatisch in beiden Varianten), Tests in `MCPTests` |
 | `Banners.swift`, `Toast.swift` | Hinweise im Popover, kurze Meldungen |
 | `Localization.swift` | `L("…")` und `AppLanguage` (Sprache, Locale für Datumsformate) |
 | `UITestScript.swift` | Skript-Steuerung für UI-Tests (nur in `./build.sh uitest`) |

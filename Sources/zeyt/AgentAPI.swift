@@ -3,9 +3,9 @@ import AppKit
 /// Local REST API so that a coding agent can read and edit the log.
 @MainActor
 final class AgentAPI: ObservableObject {
-    static let port: UInt16 = 7239
+    nonisolated static let port: UInt16 = 7239
     /// Longest range a request may cover.
-    static let maxDays = 366
+    nonisolated static let maxDays = 366
 
     @Published private(set) var error: String?
     @Published private(set) var token: String
@@ -58,14 +58,8 @@ final class AgentAPI: ObservableObject {
         defaults.set(token, forKey: "agentToken")
     }
 
-    /// Everything else is in the docs, so the prompt stays one command.
-    var prompt: String {
-        """
-        Verbinde dich mit zeyt, meiner Zeiterfassungs-App in der Menüleiste dieses Macs. Die Anleitung bekommst du mit:
-
-        curl -s -H "Authorization: Bearer \(token)" \(baseURL)/
-        """
-    }
+    /// The command agents start (`zeyt --mcp`): this app's executable.
+    var executable: String { Bundle.main.executablePath ?? "/Applications/zeyt.app/Contents/MacOS/zeyt" }
 
     // MARK: Routing
 
@@ -77,6 +71,9 @@ final class AgentAPI: ObservableObject {
             return .error("missing or wrong token (Authorization: Bearer <token>)", status: 401)
         }
         let parts = req.segments
+        if parts == ["mcp"] {
+            return req.method == "POST" ? mcp(req) : .error("use POST (JSON-RPC, MCP streamable HTTP)", status: 405)
+        }
         guard parts.first == "api" else { return .error("unknown endpoint, see GET /", status: 404) }
         let path = Array(parts.dropFirst())
         // Paths with a parameter: /api/entries/<id>, /api/labels/<label>[/rename]. A label in the path is
@@ -98,6 +95,9 @@ final class AgentAPI: ObservableObject {
             default: return .error("use PUT or DELETE", status: 405)
             }
         }
+        if path.count == 2, path[0] == "days", path[1] != "copy" {
+            return req.method == "PUT" ? writeDay(path[1], req) : .error("use PUT", status: 405)
+        }
         if path.count == 3, path[0] == "labels", path[2] == "rename" {
             return req.method == "POST" ? renameLabel(Rules.tag(path[1]), req) : .error("use POST", status: 405)
         }
@@ -110,6 +110,7 @@ final class AgentAPI: ObservableObject {
         case ("GET", "activity"): return activity(req)
         case ("GET", "labels"): return .json(store.labels.map(labelJSON))
         case ("GET", "report"): return report(req)
+        case ("GET", "history"): return history(req)
         case ("POST", "days/copy"): return copyDay(req)
         case ("GET", "export"): return export(req)
         case ("GET", "export/script"):
@@ -128,12 +129,51 @@ final class AgentAPI: ObservableObject {
         }
     }
 
+    // MARK: MCP
+
+    /// JSON-RPC over HTTP: one message or a batch; tool calls run through `handle` as REST requests.
+    private func mcp(_ req: HTTPRequest) -> HTTPResponse {
+        guard let body = try? JSONSerialization.jsonObject(with: req.body) else {
+            return .json(MCP.error(id: NSNull(), code: MCP.parseError, message: "parse error"))
+        }
+        if let batch = body as? [Any] {
+            let replies = batch.compactMap { ($0 as? [String: Any]).flatMap(mcpMessage) }
+            return replies.isEmpty ? .accepted : .json(replies)
+        }
+        guard let msg = body as? [String: Any] else {
+            return .json(MCP.error(id: NSNull(), code: MCP.parseError, message: "expected a JSON-RPC object"))
+        }
+        return mcpMessage(msg).map { .json($0) } ?? .accepted
+    }
+
+    private func mcpMessage(_ msg: [String: Any]) -> [String: Any]? {
+        switch MCP.route(msg, toolSet: .current(defaults), own: instructions, now: now()) {
+        case .reply(let reply): return reply
+        case .tool(let id, let name, let arguments):
+            do {
+                let (tool, args) = try MCP.resolve(name, arguments)
+                return MCP.response(id: id, result: MCP.toolResult(handle(try tool.request(args, token: token))))
+            } catch {
+                return MCP.response(id: id, result: MCP.toolResult(error.message, isError: true))
+            }
+        }
+    }
+
     // MARK: Entries
 
     private func listEntries(_ req: HTTPRequest) -> HTTPResponse {
         let (range, failure) = Self.range(req)
         guard let range else { return failure! }
         let byDay = store.entriesByDay(from: range.from, to: range.to)
+        if let format = req.query["format"] {
+            guard format == "text" else { return .error("format must be text (or leave it out for JSON)", status: 400) }
+            // Like copying days in zeyt: a date line, then "HH:mm text" per entry; days without entries are left out.
+            let text = Self.days(range).compactMap { day -> String? in
+                guard let list = byDay[day], !list.isEmpty else { return nil }
+                return Self.dayFormatter.string(from: day) + "\n" + DayText.make(list)
+            }.joined(separator: "\n\n")
+            return .text(text.isEmpty ? "(no entries)" : text)
+        }
         let now = Date()
         let result = Self.days(range).flatMap { Block.compute(byDay[$0] ?? [], now: now).map(json) }
         return .json(result)
@@ -146,7 +186,7 @@ final class AgentAPI: ObservableObject {
             return .error("date must be YYYY-MM-DD, time must be HH:mm", status: 400)
         }
         let text = Self.text(from: body, base: nil)
-        guard !text.isEmpty else { return .error("label or description required", status: 400) }
+        if let problem = Self.labelProblem(text) { return problem }
         // The id is the start minute: a second entry there could not be told apart (also not in the hour
         // that repeats when the clocks go back).
         if let existing = entry(withID: Self.idFormatter.string(from: date)) {
@@ -173,7 +213,7 @@ final class AgentAPI: ObservableObject {
             return occupied(other)
         }
         let text = Self.text(from: body, base: entry)
-        guard !text.isEmpty else { return .error("label or description required", status: 400) }
+        if let problem = Self.labelProblem(text) { return problem }
         let updated = Entry(id: entry.id, date: date, text: text)
         store.update(updated)
         return .json(json(updated))
@@ -334,12 +374,35 @@ final class AgentAPI: ObservableObject {
             return .error("to must be YYYY-MM-DD or a list of them", status: 400)
         }
         guard days.count <= Self.maxDays else { return .error("at most \(Self.maxDays) days at once", status: 400) }
+        return paste(items, on: days, mode: body["mode"])
+    }
+
+    /// {"text": "HH:mm #label comment" per line, "mode"?: "replace"|"append"|"empty"}: a whole day at once.
+    private func writeDay(_ date: String, _ req: HTTPRequest) -> HTTPResponse {
+        guard let day = Self.parseDay(date) else { return .error("date must be YYYY-MM-DD", status: 400) }
+        guard let body = req.json, let text = body["text"] as? String else {
+            return .error("body must be {\"text\": \"08:00 #label comment\\n12:00 pause\\n…\", \"mode\"?: …}", status: 400)
+        }
+        guard let items = DayText.parse(text, strict: true) else {
+            return .error("text must be lines \"HH:mm #label comment\" (or \"HH:mm pause\"/\"HH:mm feierabend\")", status: 400)
+        }
+        let bad = items.filter { Self.labelProblem($0.text) != nil }
+            .map { String(format: "%02d:%02d %@", $0.hour, $0.minute, $0.text) }
+        guard bad.isEmpty else {
+            return .json(["error": "every entry needs a #label (or is pause/feierabend)", "lines": bad], status: 400)
+        }
+        let minutes = items.map { $0.hour * 60 + $0.minute }
+        guard Set(minutes).count == minutes.count else { return .error("two lines start at the same minute", status: 400) }
+        return paste(items, on: [day], mode: body["mode"])
+    }
+
+    private func paste(_ items: [DayText.Item], on days: [Date], mode raw: Any?) -> HTTPResponse {
         let modes: [String: EntryStore.PasteMode] = ["replace": .replace, "append": .append, "empty": .emptyOnly]
         let filled = days.filter { !store.entries(on: $0).isEmpty }.map { Self.dayFormatter.string(from: $0) }
-        if let m = body["mode"] as? String, modes[m] == nil {
+        if raw != nil, (raw as? String).flatMap({ modes[$0] }) == nil {
             return .error("mode must be replace, append or empty", status: 400)
         }
-        guard let mode = (body["mode"] as? String).map({ modes[$0]! }) ?? (filled.isEmpty ? .append : nil) else {
+        guard let mode = (raw as? String).map({ modes[$0]! }) ?? (filled.isEmpty ? .append : nil) else {
             return .json(["error": "target days already have entries; set mode to replace, append or empty",
                           "filled": filled], status: 409)
         }
@@ -372,6 +435,31 @@ final class AgentAPI: ObservableObject {
         for (label, seconds) in worked { accounts[store.labelInfo[label]?.account ?? "", default: 0] += Int(seconds / 60) }
         return .json(["from": Self.dayFormatter.string(from: range.from), "to": Self.dayFormatter.string(from: range.to),
                       "labels": labels, "accounts": accounts])
+    }
+
+    /// Like the calendar's history: time on a label or an account, per month, whether it counts or not.
+    private func history(_ req: HTTPRequest) -> HTTPResponse {
+        let label = req.query["label"].map(Rules.tag), account = req.query["account"]
+        guard (label == nil) != (account == nil) else { return .error("give label or account", status: 400) }
+        let labels: Set<String>
+        if let label {
+            guard known(label) else { return .error("no label \(label)", status: 404) }
+            labels = [label]
+        } else {
+            labels = Set(store.labels.filter { (store.labelInfo[$0]?.account ?? "") == account })
+            guard !labels.isEmpty else { return .error("no label has account \(account!)", status: 404) }
+        }
+        let h = LabelHistory.make(entries: store.entries, labels: labels, now: now())
+        let month = DateFormatter()
+        month.locale = Locale(identifier: "en_US_POSIX")
+        month.dateFormat = "yyyy-MM"
+        var result: [String: Any] = [
+            "totalMinutes": Int(h.total / 60), "days": h.days,
+            "first": h.first.map(Self.dayFormatter.string) ?? NSNull(), "last": h.last.map(Self.dayFormatter.string) ?? NSNull(),
+            "months": h.months.map { ["month": month.string(from: $0.month), "minutes": Int($0.seconds / 60), "days": $0.days] },
+        ]
+        if let label { result["label"] = label } else { result["account"] = account!; result["labels"] = labels.sorted() }
+        return .json(result)
     }
 
     private func summary(_ req: HTTPRequest) -> HTTPResponse {
@@ -648,6 +736,13 @@ final class AgentAPI: ObservableObject {
                              description: body["description"] as? String ?? base?.title ?? "")
     }
 
+    /// 400 unless `text` starts with a label or is a stop: like in zeyt, every entry has a label.
+    private static func labelProblem(_ text: String) -> HTTPResponse? {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        guard t.isEmpty || t == "#" || EntryLine("00:00 " + t).missingLabel else { return nil }
+        return .error("every entry needs a label first (\"#label comment\"), or is \"pause\"/\"feierabend\"; see the labels", status: 400)
+    }
+
     private func find(_ id: String) -> Entry? { entry(withID: id) }
 
     /// The entry whose id (start minute, local time) is `id`, other than `except`.
@@ -696,41 +791,14 @@ final class AgentAPI: ObservableObject {
     /// With a valid token the examples contain it, so the agent can run them as they are.
     private func docs(authorized: Bool) -> String {
         let token = authorized ? self.token : "<token>"
-        let now = Date()
-        let tz = TimeZone.current
-        let offset = tz.secondsFromGMT(for: now)
-        let utc = String(format: "UTC%@%02d:%02d", offset < 0 ? "-" : "+", abs(offset) / 3600, abs(offset) % 3600 / 60)
-        let today = "\(Self.dayFormatter.string(from: now)) \(Fmt.time.string(from: now)), \(tz.identifier) (\(utc))"
-        let own = instructions.trimmingCharacters(in: .whitespacesAndNewlines)
-        let userPart = authorized && !own.isEmpty ? """
-
-        Hinweise des Nutzers (aus den Einstellungen von zeyt; sie ergänzen die Regeln oben und gehen bei Widerspruch vor):
-        \(own)
-
-        """ : ""
         return """
         zeyt – lokale Zeiterfassung (REST-API der Menüleisten-App)
         =====================================
 
-        Regeln für dich als Agent:
-        - Das sind die echten Arbeitszeiten des Nutzers. Lesen darfst du frei. Vor dem Löschen, vor dem Überschreiben
-          (PATCH, "mode": "replace", Label umbenennen) und vor Änderungen an mehr als einem Tag zeigst du, was sich
-          ändert, und fragst nach.
-        - Nach Änderungen sagst du kurz, was du geändert hast. Antworte in der Sprache des Nutzers.
-        - Alle Zeiten sind lokale Zeit des Macs, jetzt: \(today). Wochen laufen Montag bis Sonntag (ISO-KW).
-        \(userPart)
-        Modell: Ein Eintrag markiert den START einer Tätigkeit; er läuft bis zum nächsten Eintrag. Pro Minute gibt es
-        höchstens einen Eintrag. Text-Format wie zeyt: "#label Beschreibung". Sonderfälle: Text "pause" (zählt nicht als
-        Arbeitszeit) und "feierabend" (beendet den Tag). Beides sind Stopps; der letzte Stopp des Tages ist Feierabend,
-        jeder andere eine Pause. Eine Beschreibung ohne Label ist "unverplant" und zählt trotzdem als Arbeitszeit.
-        1 BT (Bruttotag) = 8 h. Eine laufende Tätigkeit zählt bis jetzt mit. Ein Eintrag in der Zukunft gilt als geplant:
-        die Tätigkeit davor zählt bis zu ihm (running ist dann false).
-        Labels: Kleinbuchstaben, Leerzeichen werden zu "-". Ein noch unbekanntes Label wird beim Eintragen angelegt;
-        die Antwort hat dann "newLabel": true – bei Tippfehlern den Eintrag korrigieren.
-        Abwesenheiten (Urlaub, Krank, Kind krank, sonstige) sind Einträge mit einem Label, dessen kind in GET /api/labels
-        nicht "work" ist. Ein Abwesenheitstag ist ein einziger Eintrag ohne Feierabend, z. B.
-        {"date": "2026-11-16", "time": "08:00", "label": "urlaub"} (Label-Namen aus GET /api/labels nehmen).
+        Agents verbinden sich besser per MCP: `zeyt --mcp` (stdio, Einrichtung in den Einstellungen unter Agent) oder
+        POST \(baseURL)/mcp (Streamable HTTP mit demselben Token). Die Tools dort entsprechen den Endpunkten unten.
 
+        \(AgentDocs.rules(own: authorized ? instructions : "", now: Date()))
         Auth: Jeder /api-Request braucht den Header  Authorization: Bearer \(token)
         Basis-URL: \(baseURL)
         Fehler: {"error": "..."} mit 400 (Eingabe), 401 (Token), 404 (gibt es nicht), 409 (Konflikt, Details im Body),
@@ -742,12 +810,15 @@ final class AgentAPI: ObservableObject {
                  id: Startzeit YYYY-MM-DDTHH:mm. kind: work | pause | feierabend (Art des Abschnitts).
                  absence: vacation | sick | child-sick | absence, wenn das Label eine Abwesenheit ist.
                  open: true = Tätigkeit ohne Ende an ihrem Tag (Feierabend fehlt, ganztägige Abwesenheit, noch nicht begonnen).
+                 &format=text: kompakt als Text, je Tag eine Datumszeile und "HH:mm #label Beschreibung" pro Eintrag.
         POST   /api/entries     {"date"?, "time"?, "label"?, "description"?}  oder {"text": "#label Beschreibung"}
                  date Default: heute, time Default: jetzt (HH:mm, auch H:mm). "text" hat Vorrang vor label/description.
                  Pause/Feierabend: {"time": "12:00", "text": "pause"}. Ist dieselbe Tätigkeit schon aktiv, wird nichts
                  angelegt. Liegt zur Minute schon ein Eintrag: 409 mit "existing" – den dann per PATCH ändern.
         PATCH  /api/entries/<id>  dieselben Felder, nur die geänderten angeben
         DELETE /api/entries/<id>
+        PUT    /api/days/<YYYY-MM-DD>  {"text": "08:00 #alpha Sync\\n12:00 pause\\n12:30 #beta\\n17:00 feierabend", "mode"?}
+                 Ganzer Tag auf einmal, eine Zeile pro Eintrag. Hat der Tag schon Einträge, ist "mode" Pflicht (wie unten).
         POST   /api/days/copy  {"from": "YYYY-MM-DD", "to": "YYYY-MM-DD" | ["YYYY-MM-DD", …], "until"?, "weekends"?, "mode"?}
                  Kopiert alle Einträge eines Tages mit gleichen Zeiten. "to" + "until" = Zeitraum (ohne Wochenenden,
                  außer "weekends": true). Haben Zieltage schon Einträge, ist "mode" Pflicht: "replace", "append" oder
@@ -758,10 +829,13 @@ final class AgentAPI: ObservableObject {
                  Minuten/BT enthalten alle Labels, die zählen (pro Label einstellbar; Abwesenheiten zählen anfangs nicht).
         GET    /api/report?from=YYYY-MM-DD&to=YYYY-MM-DD
                  -> {from, to, labels: [{label, account, project, minutes}], accounts: {account: minutes}}
-                 label "" = Einträge ohne Label, account "" = nicht zugeordnet
+                 label "" = Einträge ohne Label (aus älteren Daten), account "" = nicht zugeordnet
         GET    /api/stats?month=YYYY-MM  oder  ?from=…&to=… (wie bei entries)   wie die Seitenleiste des Kalenders
                  -> {from, to, workdays, workedMinutes, workedBT, minutesPerWorkday, averageStart, averageEnd,
                      breakMinutes, labels: [{label, account, project, minutes}], absences: {kind: Tage}}
+        GET    /api/history?label=<label>  oder  ?account=<account>   wie der Verlauf im Kalender
+                 -> {label | account+labels, totalMinutes, days, first, last, months: [{month, minutes, days}]}
+                 Zeit auf dem Label, auch wenn es nicht zählt; Monate neueste zuerst.
         GET    /api/absences?from=YYYY-MM-DD&to=YYYY-MM-DD   -> [{date, kind}]  Tage mit Abwesenheit
         GET    /api/activity?date=YYYY-MM-DD   -> [{from, to, minutes}]  wann der Nutzer am Mac war (Eingaben, Mikrofon),
                  falls die Anwesenheitserkennung an ist; nur die letzten Wochen

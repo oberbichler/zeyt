@@ -920,13 +920,6 @@ struct DayView: View {
         day = Calendar.current.startOfDay(for: Date())
     }
 
-    private func copyAgentPrompt() {
-        let prompt = state.agentPrompt()
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(prompt, forType: .string)
-        showToast(L("Prompt kopiert – in deinen Agent einfügen"))
-    }
-
     // MARK: Menu
 
     private func showMenu() {
@@ -950,8 +943,8 @@ struct DayView: View {
         menu.addItem(.separator())
         menu.addItem(MenuItem.make(L("%@ exportieren …", Fmt.monthTitle.string(from: day)), key: "e",
                                    symbol: "square.and.arrow.up") { state.export(day) })
-        let agent = MenuItem.make(L("Prompt für Agent kopieren"), symbol: "sparkles") { copyAgentPrompt() }
-        agent.toolTip = L("In Claude Code o. Ä. einfügen – der Agent kann dann Einträge lesen und bearbeiten.")
+        let agent = MenuItem.make(L("Agent verbinden …"), symbol: "sparkles") { state.connectAgent() }
+        agent.toolTip = L("Claude Code o. Ä. per MCP anbinden – der Agent kann dann Einträge lesen und bearbeiten.")
         menu.addItem(agent)
         menu.addItem(.separator())
         // Like an app menu: about and settings together, quit last.

@@ -93,14 +93,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             popover.performClose(nil)
             Export.month(containing: day, store: store)
         }
-        state.agentPrompt = { [weak self] in
-            guard let self else { return "" }
+        state.connectAgent = { [weak self] in
+            guard let self else { return }
             api.ensureRunning()
-            // The server reports a busy port asynchronously.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
-                if let error = self?.api.error { Toast.show(L("Agent-API läuft nicht: %@", "\(error)"), seconds: 8) }
-            }
-            return api.prompt
+            UserDefaults.standard.set("agent", forKey: "settingsTab")
+            popover.performClose(nil)
+            showSettingsWindow()
         }
         Export.openSettings = { [weak self] in self?.showSettingsWindow() }
         _ = api
