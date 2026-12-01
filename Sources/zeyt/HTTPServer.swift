@@ -63,12 +63,15 @@ struct HTTPResponse {
         HTTPResponse(status: status, contentType: "text/plain; charset=utf-8", body: Data(text.utf8))
     }
 
+    /// A JSON-RPC notification needs no answer.
+    static let accepted = HTTPResponse(status: 202, contentType: "application/json", body: Data())
+
     static func error(_ message: String, status: Int) -> HTTPResponse {
         .json(["error": message], status: status)
     }
 
     var data: Data {
-        let reason = [200: "OK", 201: "Created", 400: "Bad Request", 401: "Unauthorized", 404: "Not Found",
+        let reason = [200: "OK", 201: "Created", 202: "Accepted", 400: "Bad Request", 401: "Unauthorized", 404: "Not Found",
                       405: "Method Not Allowed", 409: "Conflict", 500: "Internal Server Error"][status] ?? "Status"
         let head = "HTTP/1.1 \(status) \(reason)\r\nContent-Type: \(contentType)\r\n"
             + "Content-Length: \(body.count)\r\nConnection: close\r\n\r\n"

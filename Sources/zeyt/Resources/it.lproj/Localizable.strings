@@ -34,8 +34,6 @@
 "Account & Projekt fehlen" = "Account e progetto mancanti";
 "Accounts" = "Account";
 "Agent" = "Agente";
-"Agent-API läuft nicht: %@" = "API per agenti non attiva: %@";
-"Agent-Zugriff über lokale API" = "Accesso agenti tramite API locale";
 "Alle Einträge von %@ mit gleichen Zeiten übernehmen" = "Riprendi tutte le voci di %@ con gli stessi orari";
 "Alle Projekte" = "Tutti i progetti";
 "Alles auswählen" = "Seleziona tutto";
@@ -45,7 +43,6 @@
 "Bearbeiten" = "Modifica";
 "Beenden" = "Esci";
 "Bei Anmeldung starten" = "Apri al login";
-"Bisher verbundene Agents verlieren den Zugriff." = "Gli agenti collegati finora perderanno l'accesso.";
 "Das Skript bekommt einen Monat und definiert transform(input). Es entscheidet selbst, was exportiert wird und in welchem Format: json(), csv(), tsv() oder text() – siehe Kommentar oben im Skript. Exportiert wird über das Zahnrad-Menü." = "Lo script riceve un mese e definisce transform(input). Decide da sé cosa esportare e in quale formato: json(), csv(), tsv() o text() – vedi il commento all'inizio dello script. Per esportare usa il menu a ingranaggio.";
 "Das Skript lässt sich in den Einstellungen bearbeiten." = "Puoi modificare lo script nelle impostazioni.";
 "Das Skript muss eine Funktion transform(input) definieren." = "Lo script deve definire una funzione transform(input).";
@@ -53,7 +50,6 @@
 "Diese Woche" = "Questa settimana";
 "Dieser Monat" = "Questo mese";
 "Duplizieren – startet zur Eingabezeit" = "Duplica – inizia all'ora inserita";
-"Ein KI-Agent (z. B. Claude Code) kann über die API Einträge lesen und bearbeiten. Den Prompt gibt es auch im Zahnrad-Menü; dort schaltet „Prompt für Agent kopieren“ den Zugriff bei Bedarf ein." = "Un agente IA (ad es. Claude Code) può leggere e modificare le voci tramite l'API. Il prompt è anche nel menu a ingranaggio; lì «Copia prompt per agente» attiva l'accesso se necessario.";
 "Einfügen" = "Incolla";
 "Einsetzen" = "Incolla";
 "Einstellungen …" = "Impostazioni…";
@@ -61,7 +57,6 @@
 "Eintragen" = "Registra";
 "Eintragen …" = "Registra…";
 "Enter = fortsetzen" = "Invio = continua";
-"Enthält deinen Token, halte ihn privat." = "Contiene il tuo token, tienilo privato.";
 "Ergebnis lässt sich nicht als JSON schreiben." = "Impossibile scrivere il risultato come JSON.";
 "Ergänzen" = "Aggiungi";
 "Erinnern nach" = "Ricorda dopo";
@@ -84,7 +79,6 @@
 "Heute" = "Oggi";
 "In %@ Tage eingefügt" = "Incollato in %@ giorni";
 "In 10 Min. erinnern" = "Ricorda tra 10 min";
-"In Claude Code o. Ä. einfügen – der Agent kann dann Einträge lesen und bearbeiten." = "Incolla in Claude Code o simili – l'agente potrà leggere e modificare le voci.";
 "In mehrere Tage einfügen" = "Incolla in più giorni";
 "In mehrere Tage einfügen …" = "Incolla in più giorni…";
 "JavaScript nicht verfügbar" = "JavaScript non disponibile";
@@ -135,9 +129,6 @@
 "Pause – keine Erinnerung" = "Pausa – nessun promemoria";
 "Projekt" = "Progetto";
 "Projekte · %@" = "Progetti · %@";
-"Prompt für Agent kopieren" = "Copia prompt per agente";
-"Prompt für deinen Agent" = "Prompt per il tuo agente";
-"Prompt kopiert – in deinen Agent einfügen" = "Prompt copiato – incollalo nel tuo agente";
 "Rückgängig" = "Annulla";
 "Seit %1$@ ohne Label · Zuletzt: %2$@ · Antworten mit #label Kommentar" = "Senza label dalle %1$@ · Ultimo: %2$@ · Rispondi con #label commento";
 "Seit %@ ohne Label · Antworten mit #label Kommentar" = "Senza label dalle %@ · Rispondi con #label commento";
@@ -297,3 +288,16 @@
 "Zeit, #label und Kommentar in einer Zeile · „pause“ oder „feierabend“ für einen Stopp · ⌥↑↓ ändert die Zeit" = "Ora, #etichetta e commento in una riga · «pause» o «feierabend» per una sosta · ⌥↑↓ cambia l’ora";
 "Pause, zählt nicht als Arbeitszeit" = "Pausa, non conta come orario di lavoro";
 "Ende des Arbeitstags" = "Fine della giornata lavorativa";
+"Agent-Zugriff über MCP" = "Accesso agenti tramite MCP";
+"Agent verbinden …" = "Collega agente…";
+"Claude Code o. Ä. per MCP anbinden – der Agent kann dann Einträge lesen und bearbeiten." = "Collega Claude Code o simili tramite MCP: l’agente potrà leggere e modificare le voci.";
+"Einmal im Terminal ausführen:" = "Esegui una volta nel Terminale:";
+"Andere (JSON)" = "Altri (JSON)";
+"Token kopieren" = "Copia token";
+"Für eigene Skripte: Authorization: Bearer <Token> an %@" = "Per i tuoi script: Authorization: Bearer <token> a %@";
+"Skripte mit dem alten Token verlieren den Zugriff; MCP liest ihn selbst." = "Gli script con il vecchio token perdono l’accesso; MCP lo legge da sé.";
+"Ein KI-Agent (z. B. Claude Code) kann per MCP Einträge lesen und bearbeiten. Einmal einrichten, dann im Agent z. B. „trag in zeyt ein: 9–12 Uhr #alpha“ schreiben. zeyt startet bei Bedarf von selbst." = "Un agente IA (ad es. Claude Code) può leggere e modificare le voci tramite MCP. Configuralo una volta, poi scrivi nell’agente ad es. «registra in zeyt: 9–12 #alpha». zeyt si avvia da solo quando serve.";
+"Tools für den Agent" = "Strumenti per l’agente";
+"Kompakt – spart Tokens" = "Compatto – risparmia token";
+"Einzeln – jede Funktion ein Tool" = "Separati – uno strumento per funzione";
+"Kompakt: zwei Tools, die Anleitung holt der Agent erst bei Bedarf. Einzeln: alle Tools mit Beschreibung, kostet in jeder Sitzung mehr Tokens. Gilt ab der nächsten Sitzung des Agents." = "Compatto: due strumenti, l’agente recupera la guida solo quando serve. Separati: ogni strumento con la sua descrizione, costa più token in ogni sessione. Vale dalla prossima sessione dell’agente.";

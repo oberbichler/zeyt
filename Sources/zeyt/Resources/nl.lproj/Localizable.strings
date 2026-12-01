@@ -34,8 +34,6 @@
 "Account & Projekt fehlen" = "Account en project ontbreken";
 "Accounts" = "Accounts";
 "Agent" = "Agent";
-"Agent-API läuft nicht: %@" = "Agent-API draait niet: %@";
-"Agent-Zugriff über lokale API" = "Agenttoegang via lokale API";
 "Alle Einträge von %@ mit gleichen Zeiten übernehmen" = "Alle items van %@ met dezelfde tijden overnemen";
 "Alle Projekte" = "Alle projecten";
 "Alles auswählen" = "Selecteer alles";
@@ -45,7 +43,6 @@
 "Bearbeiten" = "Wijzig";
 "Beenden" = "Stop";
 "Bei Anmeldung starten" = "Open bij inloggen";
-"Bisher verbundene Agents verlieren den Zugriff." = "Eerder verbonden agents verliezen de toegang.";
 "Das Skript bekommt einen Monat und definiert transform(input). Es entscheidet selbst, was exportiert wird und in welchem Format: json(), csv(), tsv() oder text() – siehe Kommentar oben im Skript. Exportiert wird über das Zahnrad-Menü." = "Het script krijgt een maand en definieert transform(input). Het bepaalt zelf wat er wordt geëxporteerd en in welk formaat: json(), csv(), tsv() of text() – zie de opmerking bovenaan het script. Exporteren gaat via het tandwielmenu.";
 "Das Skript lässt sich in den Einstellungen bearbeiten." = "Je kunt het script wijzigen in de instellingen.";
 "Das Skript muss eine Funktion transform(input) definieren." = "Het script moet een functie transform(input) definiëren.";
@@ -53,7 +50,6 @@
 "Diese Woche" = "Deze week";
 "Dieser Monat" = "Deze maand";
 "Duplizieren – startet zur Eingabezeit" = "Dupliceer – start op de ingevoerde tijd";
-"Ein KI-Agent (z. B. Claude Code) kann über die API Einträge lesen und bearbeiten. Den Prompt gibt es auch im Zahnrad-Menü; dort schaltet „Prompt für Agent kopieren“ den Zugriff bei Bedarf ein." = "Een AI-agent (bijv. Claude Code) kan via de API items lezen en wijzigen. De prompt staat ook in het tandwielmenu; daar zet ‘Kopieer prompt voor agent’ de toegang zo nodig aan.";
 "Einfügen" = "Plak";
 "Einsetzen" = "Plak";
 "Einstellungen …" = "Instellingen…";
@@ -61,7 +57,6 @@
 "Eintragen" = "Invoeren";
 "Eintragen …" = "Invoeren…";
 "Enter = fortsetzen" = "Return = doorgaan";
-"Enthält deinen Token, halte ihn privat." = "Bevat je token, houd het privé.";
 "Ergebnis lässt sich nicht als JSON schreiben." = "Resultaat kan niet als JSON worden geschreven.";
 "Ergänzen" = "Aanvullen";
 "Erinnern nach" = "Herinner na";
@@ -84,7 +79,6 @@
 "Heute" = "Vandaag";
 "In %@ Tage eingefügt" = "In %@ dagen geplakt";
 "In 10 Min. erinnern" = "Over 10 min. herinneren";
-"In Claude Code o. Ä. einfügen – der Agent kann dann Einträge lesen und bearbeiten." = "Plak in Claude Code o.i.d. – de agent kan dan items lezen en wijzigen.";
 "In mehrere Tage einfügen" = "In meerdere dagen plakken";
 "In mehrere Tage einfügen …" = "In meerdere dagen plakken…";
 "JavaScript nicht verfügbar" = "JavaScript niet beschikbaar";
@@ -135,9 +129,6 @@
 "Pause – keine Erinnerung" = "Pauze – geen herinnering";
 "Projekt" = "Project";
 "Projekte · %@" = "Projecten · %@";
-"Prompt für Agent kopieren" = "Kopieer prompt voor agent";
-"Prompt für deinen Agent" = "Prompt voor je agent";
-"Prompt kopiert – in deinen Agent einfügen" = "Prompt gekopieerd – plak in je agent";
 "Rückgängig" = "Ongedaan maken";
 "Seit %1$@ ohne Label · Zuletzt: %2$@ · Antworten mit #label Kommentar" = "Sinds %1$@ zonder label · Laatst: %2$@ · Antwoord met #label opmerking";
 "Seit %@ ohne Label · Antworten mit #label Kommentar" = "Sinds %@ zonder label · Antwoord met #label opmerking";
@@ -297,3 +288,16 @@
 "Zeit, #label und Kommentar in einer Zeile · „pause“ oder „feierabend“ für einen Stopp · ⌥↑↓ ändert die Zeit" = "Tijd, #label en opmerking op één regel · „pause” of „feierabend” voor een stop · ⌥↑↓ verandert de tijd";
 "Pause, zählt nicht als Arbeitszeit" = "Pauze, telt niet als werktijd";
 "Ende des Arbeitstags" = "Einde van de werkdag";
+"Agent-Zugriff über MCP" = "Agenttoegang via MCP";
+"Agent verbinden …" = "Agent koppelen…";
+"Claude Code o. Ä. per MCP anbinden – der Agent kann dann Einträge lesen und bearbeiten." = "Koppel Claude Code o.i.d. via MCP – de agent kan dan items lezen en bewerken.";
+"Einmal im Terminal ausführen:" = "Eenmaal uitvoeren in Terminal:";
+"Andere (JSON)" = "Andere (JSON)";
+"Token kopieren" = "Token kopiëren";
+"Für eigene Skripte: Authorization: Bearer <Token> an %@" = "Voor eigen scripts: Authorization: Bearer <token> naar %@";
+"Skripte mit dem alten Token verlieren den Zugriff; MCP liest ihn selbst." = "Scripts met het oude token verliezen toegang; MCP leest het zelf.";
+"Ein KI-Agent (z. B. Claude Code) kann per MCP Einträge lesen und bearbeiten. Einmal einrichten, dann im Agent z. B. „trag in zeyt ein: 9–12 Uhr #alpha“ schreiben. zeyt startet bei Bedarf von selbst." = "Een AI-agent (bijv. Claude Code) kan via MCP items lezen en bewerken. Eenmaal instellen, dan in de agent bijv. „zet in zeyt: 9–12 #alpha” schrijven. zeyt start zelf wanneer nodig.";
+"Tools für den Agent" = "Tools voor de agent";
+"Kompakt – spart Tokens" = "Compact – bespaart tokens";
+"Einzeln – jede Funktion ein Tool" = "Apart – één tool per functie";
+"Kompakt: zwei Tools, die Anleitung holt der Agent erst bei Bedarf. Einzeln: alle Tools mit Beschreibung, kostet in jeder Sitzung mehr Tokens. Gilt ab der nächsten Sitzung des Agents." = "Compact: twee tools, de agent haalt de handleiding pas op als dat nodig is. Apart: elke tool met beschrijving, kost in elke sessie meer tokens. Geldt vanaf de volgende sessie van de agent.";

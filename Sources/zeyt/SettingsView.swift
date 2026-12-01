@@ -8,7 +8,6 @@ struct SettingsView: View {
     @ObservedObject var store: EntryStore
     @ObservedObject var tracker: PresenceTracker
     @State private var confirmClear = false
-    @State private var copied = false
     @State private var newUncounted = ""
 
     @AppStorage("settingsTab") private var tab = "general"
@@ -267,47 +266,40 @@ struct SettingsView: View {
     private var agent: some View {
         Form {
             Section {
-                Toggle(L("Agent-Zugriff über lokale API"), isOn: Binding(get: { api.enabled }, set: { api.enabled = $0 }))
+                Toggle(L("Agent-Zugriff über MCP"), isOn: Binding(get: { api.enabled }, set: { api.enabled = $0 }))
                 if let error = api.error {
                     Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
                 } else if api.enabled {
                     Label(L("Läuft auf %@", "\(api.baseURL)"), systemImage: "circle.fill").foregroundStyle(.green)
                 }
                 if api.enabled {
+                    Picker(L("Tools für den Agent"), selection: Binding(
+                        get: { MCP.ToolSet.current() },
+                        set: { UserDefaults.standard.set($0.rawValue, forKey: MCP.ToolSet.key); api.objectWillChange.send() })) {
+                        Text(L("Kompakt – spart Tokens")).tag(MCP.ToolSet.compact)
+                        Text(L("Einzeln – jede Funktion ein Tool")).tag(MCP.ToolSet.full)
+                    }
+                    .help(L("Kompakt: zwei Tools, die Anleitung holt der Agent erst bei Bedarf. Einzeln: alle Tools mit Beschreibung, kostet in jeder Sitzung mehr Tokens. Gilt ab der nächsten Sitzung des Agents."))
                     VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(L("Prompt für deinen Agent"))
-                            Text(L("Enthält deinen Token, halte ihn privat.")).font(.caption).foregroundStyle(.secondary)
-                        }
-                        ZStack(alignment: .topTrailing) {
-                            Text(api.prompt)
-                                .font(.system(size: 12, design: .monospaced))
-                                .textSelection(.enabled)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(10)
-                                .padding(.trailing, 24)
-                                .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.06)))
-                            Button {
-                                NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(api.prompt, forType: .string)
-                                copied = true
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
-                            } label: {
-                                Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                            }
-                            .buttonStyle(.borderless)
-                            .help(L("Kopieren"))
-                            .padding(8)
+                        Text(L("Einmal im Terminal ausführen:"))
+                        ForEach(MCP.setupCommands(executable: api.executable), id: \.agent) { item in
+                            CopyRow(title: item.agent, text: item.command)
                         }
                     }
-                    Button(L("Token neu erzeugen")) { api.regenerateToken() }
-                        .help(L("Bisher verbundene Agents verlieren den Zugriff."))
+                    HStack {
+                        Button(L("Token kopieren")) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(api.token, forType: .string)
+                        }
+                        .help(L("Für eigene Skripte: Authorization: Bearer <Token> an %@", api.baseURL))
+                        Button(L("Token neu erzeugen")) { api.regenerateToken() }
+                            .help(L("Skripte mit dem alten Token verlieren den Zugriff; MCP liest ihn selbst."))
+                    }
                 }
             } header: {
                 Text(L("Agent"))
             } footer: {
-                Text(L("Ein KI-Agent (z. B. Claude Code) kann über die API Einträge lesen und bearbeiten. Den Prompt gibt es auch im Zahnrad-Menü; dort schaltet „Prompt für Agent kopieren“ den Zugriff bei Bedarf ein."))
+                Text(L("Ein KI-Agent (z. B. Claude Code) kann per MCP Einträge lesen und bearbeiten. Einmal einrichten, dann im Agent z. B. „trag in zeyt ein: 9–12 Uhr #alpha“ schreiben. zeyt startet bei Bedarf von selbst."))
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -334,6 +326,38 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// A title and a one-line command with a copy button.
+private struct CopyRow: View {
+    let title: String
+    let text: String
+    @State private var copied = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(title)
+                .font(.caption).foregroundStyle(.secondary)
+                .frame(width: 80, alignment: .leading)
+            Text(text)
+                .font(.system(size: 11, design: .monospaced))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
+                .help(text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+                copied = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+            } label: {
+                Image(systemName: copied ? "checkmark" : "doc.on.doc")
+            }
+            .buttonStyle(.borderless)
+            .help(L("Kopieren"))
+        }
     }
 }
 
